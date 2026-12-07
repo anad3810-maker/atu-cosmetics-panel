@@ -942,7 +942,7 @@
 
     <!-- STUDENT MODAL -->
     <div id="studentModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex justify-center items-center z-50 p-4">
-        <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl space-y-4 border max-h-[90vh] overflow-y-auto">
+        <div class="bg-white w-full max-w-2xl rounded-2xl p-6 shadow-2xl space-y-4 border max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 id="modalStudentTitle" class="font-bold text-emerald-900 text-sm">سجل الغيابات وتعديل الحالة</h3>
                 <button onclick="closeModal()" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg font-bold text-xs">إغلاق ✖</button>
@@ -1010,7 +1010,6 @@
         let currentAuditStage = 'المرحلة الأولى';
         let copiedStyleStore = null;
 
-        // ✅ القاعدة الذهبية: أي طالب قديم في الداتا بدون حقل stage يُعتبر "المرحلة الثانية" تلقائياً
         function normalizeStage(val) {
             const s = String(val || '').trim();
             if (s === 'المرحلة الأولى' || s === 'الأولى' || s === '1') return 'المرحلة الأولى';
@@ -1324,7 +1323,6 @@
             return 2;
         }
 
-        // 📚 جلب قائمة المواد مع مراعاة المرحلة الدراسية (المواد القديمة بدون مرحلة تُعامل كـ المرحلة الثانية)
         function getDefinedSubjectsList(stageFilter = 'ALL') {
             if (db.subjectConfigs && Object.keys(db.subjectConfigs).length > 0) {
                 const matched = [];
@@ -2213,7 +2211,6 @@
             }
         }
 
-        // 🔓 فتح محاضرة واحدة
         function unlockLectureForTeacher(teacherKey, lecIdx, weekName) {
             if(db.teachers && db.teachers[teacherKey]) {
                 let lecs = normalizeArray(db.teachers[teacherKey].lectures);
@@ -2227,7 +2224,6 @@
             }
         }
 
-        // 🔓 فتح جميع محاضرات أستاذ محدد دفعة واحدة (أو أسبوع محدد له)
         function unlockAllLecturesForTeacher(teacherKey, specificWeekPrefix = null) {
             if(!db.teachers || !db.teachers[teacherKey]) return;
             const teacher = db.teachers[teacherKey];
@@ -2254,7 +2250,6 @@
             alert(`✅ تم فتح (${unlockedCount}) محاضرة بنجاح!`);
         }
 
-        // 🔓 فتح جميع المحاضرات المقفلة لكل الأساتذة في النظام
         function unlockAllSystemLectures() {
             if(!db.teachers) return;
             if(!confirm('⚠️ هل أنت متأكد من فتح جميع المحاضرات المقفلة لجميع الأساتذة دفعة واحدة؟')) return;
@@ -2279,7 +2274,6 @@
             alert(`✅ تم فتح (${unlockedCount}) محاضرة لجميع الأساتذة بنجاح!`);
         }
 
-        // 🗂️ عرض المحاضرات المقفلة مجمعة حسب الأستاذ ثم الأسبوع الدراسي
         function renderLockedLectures() {
             let container = document.getElementById('lockedLecturesContainer');
             let unlockAllBtn = document.getElementById('unlockAllSystemLecturesBtn');
@@ -2607,7 +2601,6 @@
             if(!name) { alert('يرجى إدخال اسم الطالب الثلاثي'); return; }
             if(!db.students) db.students = [];
 
-            // ✅ التحقق من التكرار في نفس المرحلة والشعبة والدراسة فقط (حتى لا يدمج المرحلة الأولى مع الثانية)
             const existsInSameStage = db.students.some(s =>
                 normalizeStage(s.stage) === stage &&
                 s.name.trim() === name &&
@@ -2673,7 +2666,6 @@
             generateAdminMemo();
         }
 
-        // 📊 رفع قوام الطلاب من إكسل مع الفصل التام حسب المرحلة المختارة
         function uploadOrUpdateExcel() {
             if(!isInitialLoadDone) {
                 alert("⚠️ انتظر اكتمال تحميل البيانات من السحابة أولاً.");
@@ -2713,7 +2705,6 @@
                         const lowerHeader = candidateName.toLowerCase();
                         if(lowerHeader === 'اسم الطالب' || lowerHeader === 'الاسم' || lowerHeader === 'name' || lowerHeader === 'student name') return;
 
-                        // ✅ الفحص يتم داخل نفس المرحلة المختارة فقط! فلا يدمج طلاب المرحلة الأولى مع الثانية أبداً
                         const alreadyExistsInSameStage = db.students.some(s =>
                             normalizeStage(s.stage) === selectedStage &&
                             s.name.trim() === candidateName &&
@@ -2865,18 +2856,37 @@
             } else {
                 grid.innerHTML = logs.map((log, idx) => {
                     const isAbsent = log.status === 'ABSENT';
+                    const isExcused = log.status === 'EXCUSED';
+                    const cardStyle = isAbsent
+                        ? 'bg-red-50 border-red-300'
+                        : (isExcused ? 'bg-amber-50 border-amber-300' : 'bg-emerald-50 border-emerald-200');
+                    const statusLabel = isAbsent
+                        ? `❌ غائب (${getLogHours(log)} ساعات)`
+                        : (isExcused ? '📋 مجاز (بعذر رسمي)' : '✅ حاضر');
+                    const statusColor = isAbsent
+                        ? 'text-red-700'
+                        : (isExcused ? 'text-amber-800' : 'text-emerald-800');
+
                     return `
-                        <div class="p-3 rounded-xl border ${isAbsent ? 'bg-red-50 border-red-300' : 'bg-emerald-50 border-emerald-200'} space-y-1.5">
+                        <div class="p-3 rounded-xl border ${cardStyle} space-y-2">
                             <div class="flex justify-between items-center font-bold">
                                 <span class="text-slate-900">${log.subject || 'مادة'}</span>
                                 <span class="text-[10px] font-mono text-slate-500">${log.date || ''} (${log.week || ''})</span>
                             </div>
-                            <div class="flex justify-between items-center pt-1">
-                                <span class="font-extrabold ${isAbsent ? 'text-red-700' : 'text-emerald-800'}">
-                                    ${isAbsent ? `❌ غائب (${getLogHours(log)} ساعات)` : '✅ حاضر'}
-                                </span>
-                                <button onclick="toggleStudentLogStatus(${idx})" class="bg-white border border-slate-300 hover:bg-slate-100 px-2.5 py-1 rounded-lg font-bold text-[11px] shadow-sm">
-                                    تغيير إلى ${isAbsent ? 'حاضر ✅' : 'غائب ❌'}
+                            <div class="font-extrabold ${statusColor}">
+                                ${statusLabel}
+                            </div>
+                            <div class="flex flex-wrap gap-1.5 pt-1 border-t border-slate-200/70">
+                                <button onclick="toggleStudentLogStatus(${idx})" class="bg-white border border-slate-300 hover:bg-slate-100 px-2 py-1 rounded-lg font-bold text-[10.5px] shadow-sm">
+                                    ${isAbsent ? 'حاضر ✅' : 'غائب ❌'}
+                                </button>
+                                ${!isExcused ? `
+                                <button onclick="setStudentLogExcused(${idx})" class="bg-amber-100 border border-amber-300 hover:bg-amber-200 text-amber-950 px-2 py-1 rounded-lg font-bold text-[10.5px] shadow-sm">
+                                    تحويل إلى مجاز 📋
+                                </button>
+                                ` : ''}
+                                <button onclick="deleteStudentLogEntry(${idx})" class="bg-red-100 border border-red-300 hover:bg-red-600 hover:text-white text-red-800 px-2 py-1 rounded-lg font-bold text-[10.5px] shadow-sm transition">
+                                    حذف السجل 🗑️
                                 </button>
                             </div>
                         </div>
@@ -2892,6 +2902,33 @@
             if(!st || !st.attendanceLog || !st.attendanceLog[logIdx]) return;
 
             st.attendanceLog[logIdx].status = st.attendanceLog[logIdx].status === 'ABSENT' ? 'PRESENT' : 'ABSENT';
+            recalculateStudentAbsenceHours(st);
+            saveToCloud('students');
+            showStudentModal(st.id);
+            renderUI();
+            generateAdminMemo();
+        }
+
+        function setStudentLogExcused(logIdx) {
+            const st = db.students.find(s => String(s.id) === String(activeStudentId));
+            if(!st || !st.attendanceLog || !st.attendanceLog[logIdx]) return;
+
+            st.attendanceLog[logIdx].status = 'EXCUSED';
+            recalculateStudentAbsenceHours(st);
+            saveToCloud('students');
+            showStudentModal(st.id);
+            renderUI();
+            generateAdminMemo();
+        }
+
+        function deleteStudentLogEntry(logIdx) {
+            const st = db.students.find(s => String(s.id) === String(activeStudentId));
+            if(!st || !st.attendanceLog || !st.attendanceLog[logIdx]) return;
+
+            const logItem = st.attendanceLog[logIdx];
+            if(!confirm(`هل تريد حذف سجل (${logItem.subject || 'المادة'} - ${logItem.date || ''}) نهائياً من سجل الطالب؟`)) return;
+
+            st.attendanceLog.splice(logIdx, 1);
             recalculateStudentAbsenceHours(st);
             saveToCloud('students');
             showStudentModal(st.id);
