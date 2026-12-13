@@ -10,6 +10,9 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style id="dynamicPrintPageStyle">
+        @page { size: A4 portrait; margin: 5mm !important; }
+    </style>
     <style>
         body { font-family: 'Tajawal', sans-serif; background-color: #f1f5f9; user-select: none; }
         .desktop-header { background: linear-gradient(135deg, #0d5c3a, #063d25); }
@@ -245,6 +248,27 @@
             font-weight: 700;
         }
 
+        .eval-pdf-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+        .eval-pdf-table th, .eval-pdf-table td {
+            border: 1px solid #0f172a;
+            text-align: center;
+            padding: 4px 4px;
+            font-size: 10.5px;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        .eval-pdf-table thead {
+            display: table-header-group;
+        }
+        .eval-pdf-table tr {
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
         .page-sheet {
             box-sizing: border-box;
             background-color: #ffffff;
@@ -252,19 +276,126 @@
             width: 100%;
         }
 
+        .stage-page-break {
+            page-break-before: always;
+            break-before: page;
+            margin-top: 24px;
+        }
+
         @media print {
-            @page { size: A4 portrait; margin: 0 !important; }
-            html, body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; width: 100% !important; height: auto !important; }
-            body * { visibility: hidden; }
-            .print-active-area, .print-active-area * { visibility: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-            .print-active-area {
-                position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; height: auto !important;
-                border: none !important; background: #fff !important; padding: 6mm 6mm !important; margin: 0 !important;
-                box-shadow: none !important; box-sizing: border-box !important; display: block !important;
+            html, body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
             }
-            .no-print { display: none !important; }
-            tr { page-break-inside: avoid !important; }
-            .fixed-signature-box { margin-top: 20px !important; width: 100% !important; display: flex !important; justify-content: flex-end !important; page-break-inside: avoid !important; }
+            body.is-printing-mode .no-print,
+            body.is-printing-mode header,
+            body.is-printing-mode .tab-btn,
+            body.is-printing-mode #splashScreen,
+            body.is-printing-mode #adminLoginOverlay,
+            body.is-printing-mode #studentModal {
+                display: none !important;
+            }
+            body.is-printing-mode #mainAdminDashboard,
+            body.is-printing-mode #mainAdminDashboard > div {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                background: #fff !important;
+            }
+            .print-hidden-sibling {
+                display: none !important;
+            }
+            .print-active-area, .print-active-area * {
+                visibility: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .print-active-area {
+                position: static !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                height: auto !important;
+                border: none !important;
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                box-sizing: border-box !important;
+                display: block !important;
+                overflow: visible !important;
+            }
+            .eval-table-wrapper {
+                overflow: visible !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+            .eval-pdf-table {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+            .eval-pdf-table th, .eval-pdf-table td {
+                min-width: 0 !important;
+                width: auto !important;
+                padding: 2.5px 2px !important;
+                font-size: 8.5px !important;
+                line-height: 1.15 !important;
+                word-break: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+            .eval-pdf-table th.col-seq, .eval-pdf-table td.col-seq {
+                width: 22px !important;
+            }
+            .eval-pdf-table th.col-name, .eval-pdf-table td.col-name {
+                width: 21% !important;
+                text-align: right !important;
+                padding-right: 4px !important;
+            }
+            .eval-pdf-table th.col-grp, .eval-pdf-table td.col-grp {
+                width: 10% !important;
+            }
+            body.print-landscape .eval-pdf-table th,
+            body.print-landscape .eval-pdf-table td {
+                font-size: 9.5px !important;
+                padding: 3.5px 3px !important;
+            }
+            body.print-landscape .eval-pdf-table th.col-name,
+            body.print-landscape .eval-pdf-table td.col-name {
+                width: 19% !important;
+            }
+            body.print-landscape .eval-pdf-table th.col-grp,
+            body.print-landscape .eval-pdf-table td.col-grp {
+                width: 9% !important;
+            }
+            .admin-table th, .admin-table td {
+                font-size: 8.5px !important;
+                padding: 3px 2px !important;
+            }
+            .stage-page-break {
+                page-break-before: always !important;
+                break-before: page !important;
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+                border-top: none !important;
+            }
+            tr { page-break-inside: avoid !important; break-inside: avoid !important; }
+            .fixed-signature-box {
+                margin-top: 12px !important;
+                width: 100% !important;
+                display: flex !important;
+                justify-content: space-between !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
         }
     </style>
 </head>
@@ -319,11 +450,14 @@
     <!-- 🖥️ واجهة لوحة التحكم الرئيسية -->
     <div id="mainAdminDashboard" class="hidden max-w-7xl mx-auto space-y-4">
         <!-- Header -->
-        <header class="desktop-header text-white p-3.5 rounded-xl shadow-md flex flex-wrap justify-between items-center gap-2 border-b-4 border-amber-400">
+        <header class="desktop-header text-white p-3.5 rounded-xl shadow-md flex flex-wrap justify-between items-center gap-2 border-b-4 border-amber-400 no-print">
             <div class="flex items-center gap-3">
                 <img src="splash.png" onerror="this.onerror=null; this.src='https://i.imgur.com/iyX6S1h.png';" class="h-12 w-12 object-cover rounded-full border-2 border-white shadow bg-emerald-900" alt="شعار">
                 <div>
-                    <h1 class="text-sm font-extrabold">برنامج إدارة الغيابات المكتبي - كلية البوليتكنيك نجف</h1>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-sm font-extrabold">برنامج إدارة الغيابات المكتبي - كلية البوليتكنيك نجف</h1>
+                        <span class="text-[9.5px] bg-white/15 text-amber-200 px-2 py-0.5 rounded font-bold">المهندس كرار فيصل الشيباني</span>
+                    </div>
                     <p class="text-[10px] text-amber-300 font-bold" id="statusText">⚡ جاري الاتصال بقاعدة البيانات السحابية...</p>
                 </div>
             </div>
@@ -352,8 +486,9 @@
 
         <!-- Navigation Tabs -->
         <div class="bg-white p-4 rounded-xl shadow-sm border space-y-4">
-            <div class="flex border-b text-xs font-bold gap-2 overflow-x-auto pb-2">
+            <div class="flex border-b text-xs font-bold gap-2 overflow-x-auto pb-2 no-print">
                 <button onclick="switchTab('att')" id="btnAtt" class="tab-btn py-2 px-3.5 bg-emerald-800 text-white rounded-lg shadow">سجل الغيابات والعقوبات الأكاديمية</button>
+                <button onclick="switchTab('eval')" id="btnEval" class="tab-btn py-2 px-3.5 text-amber-950 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 font-extrabold">⭐ تقييم الغيابات (من 5)</button>
                 <button onclick="switchTab('tch')" id="btnTch" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100">إدارة الأساتذة والجدول والمحاضرات المقفلة</button>
                 <button onclick="switchTab('subConfig')" id="btnSubConfig" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100 font-bold text-emerald-900">📚 ساعات المادة بالكورس والنسب</button>
                 <button onclick="switchTab('hol')" id="btnHol" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100 font-bold text-red-700">🏝️ العطل الرسمية والمناسبات</button>
@@ -464,6 +599,97 @@
                         </thead>
                         <tbody id="attTable" class="divide-y"></tbody>
                     </table>
+                </div>
+            </div>
+
+            <!-- ⭐ TAB: ABSENCE EVALUATION (تقييم الغيابات من 5 درجات) -->
+            <div id="tabEval" class="space-y-4 hidden text-xs">
+                <div class="bg-amber-50 p-4 rounded-xl border-2 border-amber-300 space-y-3 no-print">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200 pb-2">
+                        <div>
+                            <h3 class="font-extrabold text-amber-950 text-sm">⭐ تقييم الغيابات الفصلي (من أصل 5 درجات لكل مادة — مفصول حسب المرحلة)</h3>
+                            <p class="text-[11px] text-amber-900 font-bold mt-0.5">
+                                قاعدة الاحتساب: الدرجة الكاملة <span class="bg-emerald-700 text-white px-1.5 py-0.2 rounded">5.0</span> لمن ليس لديه غياب، ويُخصم <span class="bg-red-700 text-white px-1.5 py-0.2 rounded">0.5 درجة (نصف درجة)</span> عن كل <span class="underline">ساعتين غياب</span> في المادة الواحدة (الحد الأدنى 0).
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="evalStudentType" onchange="renderEvaluationTab()" class="p-1.5 border border-purple-300 rounded-lg bg-white font-bold text-purple-950 text-xs">
+                                <option value="ALL">جميع الطلبة (النظاميين + العبور)</option>
+                                <option value="REGULAR">الطلبة النظاميين فقط</option>
+                                <option value="CROSSOVER">🔄 الطلبة العبور فقط</option>
+                            </select>
+                            <button onclick="exportEvaluationExcel()" class="bg-emerald-800 hover:bg-emerald-900 text-white px-3 py-1.5 rounded-lg font-extrabold shadow">
+                                📊 تصدير Excel
+                            </button>
+                            <button onclick="printSpecificArea('evalPrintArea', 'portrait')" class="bg-blue-800 hover:bg-blue-900 text-white px-3.5 py-1.5 rounded-lg font-extrabold shadow">
+                                🖨️ طباعة عمودية (ملائمة للصفحة)
+                            </button>
+                            <button onclick="printSpecificArea('evalPrintArea', 'landscape')" class="bg-red-700 hover:bg-red-800 text-white px-3.5 py-1.5 rounded-lg font-extrabold shadow">
+                                🖨️ طباعة أفقية (Landscape)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+                        <div>
+                            <label class="block font-bold mb-1 text-slate-800">🔍 البحث باسم الطالب:</label>
+                            <input type="text" id="evalSearchName" oninput="renderEvaluationTab()" placeholder="اكتب اسم الطالب..." class="w-full p-2 border rounded-lg bg-white font-bold text-emerald-950">
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-emerald-950">🎓 المرحلة الدراسية:</label>
+                            <select id="evalFilterStage" onchange="updateEvalSubjectDropdown(); renderEvaluationTab();" class="w-full p-2 border-2 border-emerald-600 rounded-lg bg-white font-extrabold text-emerald-950">
+                                <option value="المرحلة الأولى" selected>المرحلة الأولى فقط</option>
+                                <option value="المرحلة الثانية">المرحلة الثانية فقط</option>
+                                <option value="ALL">المرحلتين (جدول منفصل لكل مرحلة)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-emerald-950">☀️🌙 نوع الدراسة:</label>
+                            <select id="evalFilterStudy" onchange="renderEvaluationTab()" class="w-full p-2 border rounded-lg bg-white font-bold text-emerald-950">
+                                <option value="ALL">جميع الدراسات (صباحي + مسائي)</option>
+                                <option value="صباحي">الدراسة الصباحية فقط</option>
+                                <option value="مسائي">الدراسة المسائية فقط</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-slate-800">الشعبة:</label>
+                            <select id="evalFilterGroup" onchange="renderEvaluationTab()" class="w-full p-2 border rounded-lg bg-white font-bold">
+                                <option value="ALL">جميع الشعب (الكل)</option>
+                                <optgroup label="الشعب المدمجة الرئيسية">
+                                    <option value="A">شعبة A (مدمج A1 + A2)</option>
+                                    <option value="B">شعبة B (مدمج B1 + B2)</option>
+                                    <option value="C">شعبة C (مدمج C1 + C2)</option>
+                                    <option value="D">شعبة D (مدمج D1 + D2)</option>
+                                </optgroup>
+                                <optgroup label="الشعب الفردية الدقيقة">
+                                    <option value="A1">شعبة A1</option><option value="A2">شعبة A2</option>
+                                    <option value="B1">شعبة B1</option><option value="B2">شعبة B2</option>
+                                    <option value="C1">شعبة C1</option><option value="C2">شعبة C2</option>
+                                    <option value="D1">شعبة D1</option><option value="D2">شعبة D2</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-slate-800">المادة الدراسية:</label>
+                            <select id="evalFilterSubject" onchange="renderEvaluationTab()" class="w-full p-2 border rounded-lg bg-white font-bold text-emerald-950">
+                                <option value="ALL">كافة مواد المرحلة المختارة</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-bold mb-1 text-slate-800">فرز حسب الدرجة:</label>
+                            <select id="evalFilterScoreMode" onchange="renderEvaluationTab()" class="w-full p-2 border rounded-lg bg-white font-bold text-amber-950">
+                                <option value="ALL">جميع الطلبة (الكل)</option>
+                                <option value="FULL_5">الحاصلون على الدرجة الكاملة (5 / 5)</option>
+                                <option value="DEDUCTED">الطلبة المخصوم منهم (أقل من 5)</option>
+                                <option value="ZERO">الحاصلون على صفر (0 / 5)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- منطقة عرض وطباعة كشف تقييم الغيابات المنظم والجاهز للطباعة PDF -->
+                <div id="evalPrintArea" class="border-2 border-slate-300 rounded-xl bg-white p-5 page-sheet shadow-sm space-y-6">
+                    <div id="evalStagesContainer" class="space-y-8"></div>
                 </div>
             </div>
 
@@ -646,13 +872,12 @@
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b border-purple-200 pb-2">
                         <div>
                             <h3 class="font-extrabold text-purple-950 text-sm">🔄 إدارة الطلبة العبور (الراسبون بالعبور / التحميل لمواد محددة)</h3>
-                            <p class="text-[11px] text-purple-800 font-semibold mt-0.5">يُدرج اسم طالب العبور في سجل الغيابات والأوامر الإدارية للمواد التي تم تحديدها له فقط دون بقية مواد المرحلة.</p>
+                            <p class="text-[11px] text-purple-800 font-semibold mt-0.5">يُدرج اسم طالب العبور في سجل الغيابات والتقييم والأوامر الإدارية للمواد التي تم تحديدها له فقط دون بقية مواد المرحلة.</p>
                         </div>
                         <span id="crossOverCounterBadge" class="bg-purple-700 text-white px-3 py-1 rounded-full font-extrabold text-xs">عدد طلبة العبور: 0</span>
                     </div>
 
                     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <!-- إضافة طالب عبور يدوياً -->
                         <div class="bg-white p-4 rounded-xl border border-purple-200 space-y-3 shadow-sm">
                             <div class="flex justify-between items-center border-b pb-2">
                                 <h4 class="font-extrabold text-purple-950" id="coFormTitle">➕ إضافة طالب عبور جديد وتحديد مواده:</h4>
@@ -697,7 +922,6 @@
                             </button>
                         </div>
 
-                        <!-- رفع قائمة طلبة عبور عبر Excel -->
                         <div class="bg-white p-4 rounded-xl border border-purple-200 space-y-3 shadow-sm flex flex-col justify-between">
                             <div class="space-y-3">
                                 <h4 class="font-extrabold text-purple-950 border-b pb-2">📊 رفع قائمة طلبة عبور عبر Excel (لمواد محددة):</h4>
@@ -742,7 +966,6 @@
                     </div>
                 </div>
 
-                <!-- جدول عرض وإدارة الطلبة العبور -->
                 <div class="bg-white p-4 rounded-xl border space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
                         <h3 class="font-extrabold text-slate-800">📋 قائمة الطلبة العبور المسجلين وموادهم المحددة:</h3>
@@ -834,13 +1057,14 @@
                             </div>
                         </div>
                         
-                        <div class="flex gap-2">
-                            <button onclick="exportAdminMemoToExcel()" class="bg-emerald-800 hover:bg-emerald-900 text-white px-4 py-1.5 rounded-lg font-bold shadow">📊 تصدير Excel للأمر</button>
-                            <button onclick="printSpecificArea('adminOrderPrintArea')" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-1.5 rounded-lg font-bold shadow">🖨️ طباعة ملونة</button>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="exportAdminMemoToExcel()" class="bg-emerald-800 hover:bg-emerald-900 text-white px-3.5 py-1.5 rounded-lg font-bold shadow">📊 تصدير Excel</button>
+                            <button onclick="printSpecificArea('adminOrderPrintArea', 'portrait')" class="bg-blue-800 hover:bg-blue-900 text-white px-3.5 py-1.5 rounded-lg font-bold shadow">🖨️ طباعة عمودية</button>
+                            <button onclick="printSpecificArea('adminOrderPrintArea', 'landscape')" class="bg-amber-600 hover:bg-amber-700 text-white px-3.5 py-1.5 rounded-lg font-bold shadow">🖨️ طباعة أفقية</button>
                         </div>
                     </div>
 
-                    <div id="adminOrderPrintArea" class="print-active-area border-2 border-slate-300 p-6 rounded-xl bg-white page-sheet shadow-sm font-sans flex flex-col justify-between">
+                    <div id="adminOrderPrintArea" class="border-2 border-slate-300 p-6 rounded-xl bg-white page-sheet shadow-sm font-sans flex flex-col justify-between">
                         <div class="w-full">
                             <div class="grid grid-cols-3 items-start border-b-2 border-slate-900 pb-3 mb-4 w-full">
                                 <div class="text-right text-xs font-bold space-y-1 border border-slate-900 p-2 rounded bg-emerald-50/90" contenteditable="true">
@@ -875,7 +1099,7 @@
                                     <thead>
                                         <tr class="bg-slate-100 font-bold">
                                             <th rowspan="2" style="width: 3.5%;">ت</th>
-                                            <th rowspan="2" style="width: 28%;">اسم الطالب</th>
+                                            <th rowspan="2" style="width: 24%;">اسم الطالب</th>
                                             <th rowspan="2" style="width: 8.5%;">الشعبة</th>
                                             <th id="memoSubjectSuperHeader" colspan="7" class="bg-slate-200">المواد الدراسية (العقوبة الآلية حسب غيابات الأساتذة ونسب الكورس)</th>
                                         </tr>
@@ -914,7 +1138,7 @@
                                     <input type="file" id="logoUploader" accept="image/*" onchange="uploadCustomLogo(event)" class="hidden">
                                 </label>
                                 <button onclick="toggleCCSection()" class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg font-bold shadow text-xs">📌 إظهار / إخفاء (نسخة منه إلى)</button>
-                                <button onclick="printSpecificArea('officialMemoPrintArea')" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-1.5 rounded-lg font-bold shadow">🖨️ طباعة المذكرة</button>
+                                <button onclick="printSpecificArea('officialMemoPrintArea', 'portrait')" class="bg-amber-600 hover:bg-amber-700 text-white px-5 py-1.5 rounded-lg font-bold shadow">🖨️ طباعة المذكرة</button>
                             </div>
                         </div>
 
@@ -967,7 +1191,7 @@
                         </div>
                     </div>
 
-                    <div id="officialMemoPrintArea" class="print-active-area border-2 border-slate-300 p-8 rounded-xl bg-white page-sheet shadow-sm flex flex-col justify-between">
+                    <div id="officialMemoPrintArea" class="border-2 border-slate-300 p-8 rounded-xl bg-white page-sheet shadow-sm flex flex-col justify-between">
                         <div class="space-y-5 w-full">
                             <div class="grid grid-cols-3 items-center border-b-2 pb-4 w-full">
                                 <div class="text-right space-y-1" contenteditable="true" id="memoHeaderRight">
@@ -1082,7 +1306,7 @@
     </div>
 
     <!-- STUDENT MODAL -->
-    <div id="studentModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex justify-center items-center z-50 p-4">
+    <div id="studentModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden flex justify-center items-center z-50 p-4 no-print">
         <div class="bg-white w-full max-w-2xl rounded-2xl p-6 shadow-2xl space-y-4 border max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 id="modalStudentTitle" class="font-bold text-emerald-900 text-sm">سجل الغيابات وتعديل الحالة</h3>
@@ -1104,6 +1328,10 @@
         let currentLoggedUser = null;
         let isInitialLoadDone = false;
         let isSavingNow = false;
+
+        function sanitizeForFirebase(obj) {
+            return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined ? null : v)));
+        }
 
         function toggleAdminPassVisibility() {
             const input = document.getElementById('adminLoginPass');
@@ -1153,7 +1381,8 @@
 
         function normalizeStage(val) {
             const s = String(val || '').trim();
-            if (s === 'المرحلة الأولى' || s === 'الأولى' || s === '1') return 'المرحلة الأولى';
+            if (s === 'المرحلة الأولى' || s === 'الأولى' || s === '1' || s.includes('أولى') || s.includes('اولى')) return 'المرحلة الأولى';
+            if (s === 'المرحلة الثانية' || s === 'الثانية' || s === '2' || s.includes('ثانية')) return 'المرحلة الثانية';
             return 'المرحلة الثانية';
         }
 
@@ -1162,14 +1391,14 @@
             return normalizeStage(studentStage) === normalizeStage(filterStage);
         }
 
-        // 🔄 دوال التحقق من الطالب العبور ومواده المخصصة
         function isStudentCrossOver(student) {
             return Boolean(student && student.isCrossOver === true);
         }
 
         function getStudentApplicableSubjects(student, stageFilter = 'ALL') {
             const stStage = normalizeStage(student.stage);
-            const allStageSubjects = getDefinedSubjectsList(stageFilter === 'ALL' ? stStage : stageFilter);
+            const targetStage = stageFilter === 'ALL' ? stStage : normalizeStage(stageFilter);
+            const allStageSubjects = getDefinedSubjectsList(targetStage);
 
             if (isStudentCrossOver(student)) {
                 const assigned = normalizeArray(student.crossOverSubjects);
@@ -1235,11 +1464,11 @@
 
             isSavingNow = true;
             document.getElementById('statusText').innerText = "⏳ جاري تحديث حالة النظام...";
-            dbRef.update({
+            dbRef.update(sanitizeForFirebase({
                 autoWeekEnabled: db.autoWeekEnabled,
                 currentAcademicWeek: db.currentAcademicWeek,
                 weekAnchorSunday: db.weekAnchorSunday
-            }).then(() => {
+            })).then(() => {
                 isSavingNow = false;
                 document.getElementById('academicWeekInput').value = effectiveWeek;
                 updateAutoWeekButtonUI();
@@ -1489,28 +1718,63 @@
         }
 
         function getDefinedSubjectsList(stageFilter = 'ALL') {
+            const normalizedFilter = stageFilter === 'ALL' ? 'ALL' : normalizeStage(stageFilter);
+            const matched = [];
+            const addUnique = (name) => {
+                const clean = String(name || '').trim();
+                if (!clean) return;
+                if (!matched.some(m => m.trim().toLowerCase() === clean.toLowerCase())) {
+                    matched.push(clean);
+                }
+            };
+
             if (db.subjectConfigs && Object.keys(db.subjectConfigs).length > 0) {
-                const matched = [];
                 for (let key in db.subjectConfigs) {
                     const cfg = db.subjectConfigs[key];
                     if (!cfg) continue;
-                    const cfgStage = cfg.stage ? (cfg.stage === 'ALL' ? 'ALL' : normalizeStage(cfg.stage)) : 'المرحلة الثانية';
-                    const displayName = cfg.subjectName || key;
-                    if (stageFilter === 'ALL' || cfgStage === 'ALL' || cfgStage === normalizeStage(stageFilter)) {
-                        if (!matched.includes(displayName)) matched.push(displayName);
+
+                    let cfgStage = 'المرحلة الثانية';
+                    if (cfg.stage) {
+                        cfgStage = cfg.stage === 'ALL' ? 'ALL' : normalizeStage(cfg.stage);
+                    } else if (key.includes('__')) {
+                        cfgStage = normalizeStage(key.split('__')[0]);
+                    }
+
+                    const displayName = cfg.subjectName || (key.includes('__') ? key.split('__')[1] : key);
+
+                    if (normalizedFilter === 'ALL') {
+                        addUnique(displayName);
+                    } else if (cfgStage === 'ALL' || cfgStage === normalizedFilter) {
+                        addUnique(displayName);
                     }
                 }
-                return matched;
             }
-            return [
-                "السلامة المهنية / 2", 
-                "العناية بالشعر والأظافر والجلد", 
-                "اللغة العربية / 2", 
-                "تطبيقات ليزر متقدم/1", 
-                "علم فطريات الجلد والبشرة", 
-                "علم الامراض الجلدية", 
-                "علم مستحضرات التجميل"
-            ];
+
+            if (matched.length === 0 && db.teachers) {
+                for (let tKey in db.teachers) {
+                    const lecs = normalizeArray(db.teachers[tKey]?.lectures);
+                    lecs.forEach(lec => {
+                        const lecStage = normalizeStage(lec.stage);
+                        if (normalizedFilter === 'ALL' || lecStage === normalizedFilter) {
+                            addUnique(lec.subject);
+                        }
+                    });
+                }
+            }
+
+            if (matched.length === 0 && normalizedFilter === 'المرحلة الثانية') {
+                return [
+                    "السلامة المهنية / 2", 
+                    "العناية بالشعر والأظافر والجلد", 
+                    "اللغة العربية / 2", 
+                    "تطبيقات ليزر متقدم/1", 
+                    "علم فطريات الجلد والبشرة", 
+                    "علم الامراض الجلدية", 
+                    "علم مستحضرات التجميل"
+                ];
+            }
+
+            return matched;
         }
 
         function checkSubjectMatch(logSub, headerSub) {
@@ -1557,11 +1821,18 @@
                 }
                 db.teachers = cleanTeachers;
 
-                const rawStudents = normalizeArray(data.students).map(st => ({
-                    ...st,
-                    attendanceLog: normalizeArray(st.attendanceLog),
-                    crossOverSubjects: st.isCrossOver ? normalizeArray(st.crossOverSubjects) : undefined
-                }));
+                const rawStudents = normalizeArray(data.students).map(st => {
+                    const cleanSt = {
+                        ...st,
+                        attendanceLog: normalizeArray(st.attendanceLog)
+                    };
+                    if (st.isCrossOver) {
+                        cleanSt.crossOverSubjects = normalizeArray(st.crossOverSubjects);
+                    } else {
+                        delete cleanSt.crossOverSubjects;
+                    }
+                    return cleanSt;
+                });
 
                 const { fixedList, hasDuplicates } = ensureUniqueStudentIds(rawStudents);
                 db.students = fixedList;
@@ -1583,11 +1854,11 @@
                     silentMetaUpdates.autoWeekEnabled = true;
                 }
                 if (hasDuplicates) {
-                    silentMetaUpdates.students = db.students;
+                    silentMetaUpdates.students = sanitizeForFirebase(db.students);
                 }
                 if (Object.keys(silentMetaUpdates).length > 0) {
                     isSavingNow = true;
-                    dbRef.update(silentMetaUpdates).finally(() => { isSavingNow = false; });
+                    dbRef.update(sanitizeForFirebase(silentMetaUpdates)).finally(() => { isSavingNow = false; });
                 }
 
                 const effectiveWeek = getEffectiveAcademicWeekNumber();
@@ -1614,15 +1885,20 @@
             updateTeachersDropdown();
             updateTemplatesDropdown();
             updateSubjectFilterDropdown();
+            updateEvalSubjectDropdown();
             renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage')?.value || 'المرحلة الأولى');
             renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage')?.value || 'المرحلة الأولى');
             renderCrossOverTable();
             renderUI();
+            renderEvaluationTab();
             renderHolidaysTable();
             renderSubjectConfigsTable();
             renderAuditButtons(currentAuditStage);
             generateAdminMemo();
             if (currentLoggedRole === 'OWNER') renderAdminsTable();
+            if (activeStudentId && !document.getElementById('studentModal').classList.contains('hidden')) {
+                showStudentModal(activeStudentId);
+            }
         }
 
         function startRealtimeSync() {
@@ -1655,7 +1931,8 @@
             document.getElementById('statusText').innerText = "⏳ جاري الحفظ في السحابة...";
 
             if (specificPath && db[specificPath] !== undefined) {
-                dbRef.child(specificPath).set(db[specificPath]).then(() => {
+                const cleanPayload = sanitizeForFirebase(db[specificPath]);
+                dbRef.child(specificPath).set(cleanPayload).then(() => {
                     isSavingNow = false;
                     updateStudentsCounterBadge();
                     document.getElementById('statusText').innerText = `✅ تم الحفظ سحابياً (${db.students.length} طالب)`;
@@ -1666,7 +1943,7 @@
                 return;
             }
 
-            dbRef.update({
+            const fullCleanPayload = sanitizeForFirebase({
                 teachers: db.teachers || {},
                 students: db.students || [],
                 memoTemplates: db.memoTemplates || {},
@@ -1676,7 +1953,9 @@
                 weekAnchorSunday: db.weekAnchorSunday || getAcademicSundayTimestamp(new Date()),
                 subjectConfigs: db.subjectConfigs || {},
                 admins: db.admins || {}
-            }).then(() => {
+            });
+
+            dbRef.update(fullCleanPayload).then(() => {
                 isSavingNow = false;
                 updateStudentsCounterBadge();
                 document.getElementById('statusText').innerText = `✅ تم الحفظ والمزامنة (${db.students.length} طالب)`;
@@ -1697,10 +1976,10 @@
 
             isSavingNow = true;
             document.getElementById('statusText').innerText = "⏳ جاري تثبيت الأسبوع وفتح المحاضرات...";
-            dbRef.update({
+            dbRef.update(sanitizeForFirebase({
                 currentAcademicWeek: db.currentAcademicWeek,
                 weekAnchorSunday: db.weekAnchorSunday
-            }).then(() => {
+            })).then(() => {
                 isSavingNow = false;
                 document.getElementById('statusText').innerText = `✅ تم تثبيت الأسبوع (${week})`;
                 alert(`✅ تم تثبيت الأسبوع الدراسي رقم (${week}) بنجاح وفتح جميع محاضرات هذا الأسبوع للأساتذة!`);
@@ -1712,7 +1991,7 @@
 
         function switchTab(t) {
             if (t === 'admins' && currentLoggedRole !== 'OWNER') return;
-            const tabs = ['att', 'tch', 'subConfig', 'hol', 'grp', 'crossOver', 'memo', 'admins'];
+            const tabs = ['att', 'eval', 'tch', 'subConfig', 'hol', 'grp', 'crossOver', 'memo', 'admins'];
             
             tabs.forEach(x => {
                 let tabElem = document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1));
@@ -1721,6 +2000,8 @@
                 if (btnElem) {
                     if (x === 'admins') {
                         btnElem.className = `${currentLoggedRole === 'OWNER' ? '' : 'hidden'} tab-btn py-2 px-3.5 bg-amber-100 text-amber-950 border border-amber-400 rounded-lg hover:bg-amber-200 font-extrabold`;
+                    } else if (x === 'eval') {
+                        btnElem.className = "tab-btn py-2 px-3.5 text-amber-950 bg-amber-50 border border-amber-300 rounded-lg hover:bg-amber-100 font-extrabold";
                     } else if (x === 'crossOver') {
                         btnElem.className = "tab-btn py-2 px-3.5 text-purple-900 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 font-extrabold";
                     } else {
@@ -1735,6 +2016,8 @@
             if (activeBtn) {
                 if (t === 'admins') {
                     activeBtn.className = "tab-btn py-2 px-3.5 bg-amber-600 text-white rounded-lg shadow font-extrabold";
+                } else if (t === 'eval') {
+                    activeBtn.className = "tab-btn py-2 px-3.5 bg-amber-600 text-white rounded-lg shadow font-extrabold";
                 } else if (t === 'crossOver') {
                     activeBtn.className = "tab-btn py-2 px-3.5 bg-purple-800 text-white rounded-lg shadow font-extrabold";
                 } else {
@@ -1742,6 +2025,10 @@
                 }
             }
 
+            if (t === 'eval') {
+                updateEvalSubjectDropdown();
+                renderEvaluationTab();
+            }
             if (t === 'memo') generateAdminMemo();
             if (t === 'grp') renderAuditButtons(currentAuditStage);
             if (t === 'crossOver') {
@@ -1772,11 +2059,55 @@
             }
         }
 
-        function printSpecificArea(areaId) {
-            let element = document.getElementById(areaId);
-            if(!element) return;
-            element.classList.add('print-active-area');
-            window.print();
+        function printSpecificArea(areaId, orientation = 'portrait') {
+            const targetEl = document.getElementById(areaId);
+            if (!targetEl) return;
+
+            const dynamicPageStyle = document.getElementById('dynamicPrintPageStyle');
+            if (dynamicPageStyle) {
+                dynamicPageStyle.textContent = orientation === 'landscape'
+                    ? `@page { size: A4 landscape; margin: 5mm !important; }`
+                    : `@page { size: A4 portrait; margin: 5mm !important; }`;
+            }
+
+            document.body.classList.add('is-printing-mode');
+            if (orientation === 'landscape') {
+                document.body.classList.add('print-landscape');
+                document.body.classList.remove('print-portrait');
+            } else {
+                document.body.classList.add('print-portrait');
+                document.body.classList.remove('print-landscape');
+            }
+
+            const hiddenSiblings = [];
+            let curr = targetEl;
+            while (curr && curr !== document.body) {
+                const parent = curr.parentElement;
+                if (parent) {
+                    Array.from(parent.children).forEach(sibling => {
+                        if (sibling !== curr && !sibling.classList.contains('hidden')) {
+                            sibling.classList.add('print-hidden-sibling');
+                            hiddenSiblings.push(sibling);
+                        }
+                    });
+                }
+                curr = parent;
+            }
+
+            document.querySelectorAll('.print-active-area').forEach(el => el.classList.remove('print-active-area'));
+            targetEl.classList.add('print-active-area');
+
+            const cleanupPrintState = () => {
+                document.body.classList.remove('is-printing-mode', 'print-landscape', 'print-portrait');
+                hiddenSiblings.forEach(el => el.classList.remove('print-hidden-sibling'));
+                targetEl.classList.remove('print-active-area');
+                window.removeEventListener('afterprint', cleanupPrintState);
+            };
+
+            window.addEventListener('afterprint', cleanupPrintState);
+            setTimeout(() => {
+                window.print();
+            }, 60);
         }
 
         function applyTextFormat(command, value = null) { document.execCommand(command, false, value); }
@@ -1868,18 +2199,11 @@
                 let foundKey = Object.keys(db.subjectConfigs).find(k => {
                     let cfg = db.subjectConfigs[k];
                     if (!cfg) return false;
-                    let cfgStage = cfg.stage ? (cfg.stage === 'ALL' ? 'ALL' : normalizeStage(cfg.stage)) : 'المرحلة الثانية';
+                    let cfgStage = cfg.stage ? (cfg.stage === 'ALL' ? 'ALL' : normalizeStage(cfg.stage)) : (k.includes('__') ? normalizeStage(k.split('__')[0]) : 'المرحلة الثانية');
                     if (cfgStage !== 'ALL' && cfgStage !== stStage) return false;
-                    let kClean = (cfg.subjectName || k).trim().toLowerCase();
+                    let kClean = (cfg.subjectName || (k.includes('__') ? k.split('__')[1] : k)).trim().toLowerCase();
                     return kClean === sNameClean || (kClean.length > 3 && sNameClean.includes(kClean)) || (sNameClean.length > 3 && kClean.includes(sNameClean));
                 });
-                if (!foundKey) {
-                    foundKey = Object.keys(db.subjectConfigs).find(k => {
-                        let cfg = db.subjectConfigs[k];
-                        let kClean = (cfg?.subjectName || k).trim().toLowerCase();
-                        return kClean === sNameClean || (kClean.length > 3 && sNameClean.includes(kClean)) || (sNameClean.length > 3 && kClean.includes(sNameClean));
-                    });
-                }
                 if(foundKey && db.subjectConfigs[foundKey]) {
                     totalCourseHours = db.subjectConfigs[foundKey].courseTotal || 60;
                 }
@@ -1894,6 +2218,285 @@
             else if(percentage >= 3 || absenceHours >= (totalCourseHours * 0.03)) penalty = "تنبيه (3%)";
 
             return { absenceHours, percentage: Math.round(percentage * 10) / 10, penalty };
+        }
+
+        function calculateEvaluationScoreForSubject(student, subjectName) {
+            const res = calculatePenaltyForSubject(student, subjectName);
+            const absenceHours = res.absenceHours || 0;
+            const twoHourBlocks = Math.floor(absenceHours / 2);
+            const deduction = twoHourBlocks * 0.5;
+            const score = Math.max(0, 5 - deduction);
+            return {
+                absenceHours,
+                deduction,
+                score
+            };
+        }
+
+        function updateEvalSubjectDropdown() {
+            const select = document.getElementById('evalFilterSubject');
+            if (!select) return;
+            const selStage = document.getElementById('evalFilterStage') ? document.getElementById('evalFilterStage').value : 'المرحلة الأولى';
+            const prevVal = select.value;
+            const subjects = getDefinedSubjectsList(selStage);
+            let html = `<option value="ALL">${selStage === 'ALL' ? 'كافة مواد المرحلتين' : `كافة مواد (${selStage})`}</option>`;
+            subjects.forEach(sub => {
+                html += `<option value="${sub}">${sub}</option>`;
+            });
+            select.innerHTML = html;
+            if (prevVal && (prevVal === 'ALL' || subjects.includes(prevVal))) select.value = prevVal;
+        }
+
+        function getStageEvaluationData(stageName) {
+            const targetStage = normalizeStage(stageName);
+            const selStudy = document.getElementById('evalFilterStudy')?.value || 'ALL';
+            const selGroup = document.getElementById('evalFilterGroup')?.value || 'ALL';
+            const selSubject = document.getElementById('evalFilterSubject')?.value || 'ALL';
+            const selStudentType = document.getElementById('evalStudentType')?.value || 'ALL';
+            const selScoreMode = document.getElementById('evalFilterScoreMode')?.value || 'ALL';
+            const searchQ = (document.getElementById('evalSearchName')?.value || '').trim().toLowerCase();
+
+            let subjects = getDefinedSubjectsList(targetStage);
+            if (selSubject !== 'ALL') {
+                subjects = subjects.filter(sub => checkSubjectMatch(sub, selSubject));
+            }
+
+            const rows = [];
+            (db.students || []).forEach(st => {
+                if (normalizeStage(st.stage) !== targetStage) return;
+
+                const isCo = isStudentCrossOver(st);
+                if (selStudentType === 'REGULAR' && isCo) return;
+                if (selStudentType === 'CROSSOVER' && !isCo) return;
+
+                if (!matchesStudy(st.study, selStudy)) return;
+                if (!matchesGroup(st.group, selGroup)) return;
+                if (searchQ && !(st.name && st.name.toLowerCase().includes(searchQ))) return;
+                if (selSubject !== 'ALL' && !studentHasSubject(st, selSubject)) return;
+
+                const subjectScores = {};
+                let hasFull5All = true;
+                let hasAnyDeduction = false;
+                let hasAnyZero = false;
+                let applicableCount = 0;
+
+                subjects.forEach(sub => {
+                    if (isCo && !studentHasSubject(st, sub)) {
+                        subjectScores[sub] = null;
+                        return;
+                    }
+                    const evalRes = calculateEvaluationScoreForSubject(st, sub);
+                    subjectScores[sub] = evalRes;
+                    applicableCount++;
+                    if (evalRes.score < 5) {
+                        hasFull5All = false;
+                        hasAnyDeduction = true;
+                    }
+                    if (evalRes.score === 0) {
+                        hasAnyZero = true;
+                    }
+                });
+
+                if (subjects.length > 0 && applicableCount === 0) return;
+                if (selScoreMode === 'FULL_5' && !hasFull5All) return;
+                if (selScoreMode === 'DEDUCTED' && !hasAnyDeduction) return;
+                if (selScoreMode === 'ZERO' && !hasAnyZero) return;
+
+                rows.push({
+                    student: st,
+                    isCo,
+                    subjectScores
+                });
+            });
+
+            return { stageName: targetStage, subjects, rows, selStudy, selGroup };
+        }
+
+        function buildOfficialEvaluationSheetHtml(stageData, isSecondSection = false) {
+            const { stageName, subjects, rows, selStudy, selGroup } = stageData;
+            const todayFormatted = new Date().toLocaleDateString('en-GB');
+            const studyLabel = selStudy === 'ALL' ? 'الصباحية والمسائية' : (selStudy === 'صباحي' ? 'الصباحية' : 'المسائية');
+            const groupLabel = selGroup === 'ALL' ? 'كافة الشعب' : `شعبة ${selGroup}`;
+            const stageShort = stageName.replace('المرحلة ', '');
+
+            const headerRowHtml = `
+                <tr class="bg-slate-100 font-extrabold text-slate-950">
+                    <th rowspan="2" class="col-seq" style="width: 28px;">ت</th>
+                    <th rowspan="2" class="col-name text-right pr-2 min-w-[165px]">اسم الطالب</th>
+                    <th rowspan="2" class="col-grp" style="width: 75px;">الشعبة والدراسة</th>
+                    <th colspan="${Math.max(1, subjects.length)}" class="bg-emerald-100/90 text-emerald-950 py-1.5">
+                        درجات تقييم الحضور والغيابات لمواد (${stageName}) — (الدرجة القصوى 5 لكل مادة)
+                    </th>
+                </tr>
+                <tr class="bg-amber-50/90 font-extrabold text-amber-950">
+                    ${subjects.length > 0
+                        ? subjects.map(sub => `<th class="min-w-[85px] leading-tight py-1.5">${sub}<div class="text-[8px] font-bold text-slate-600">(من 5)</div></th>`).join('')
+                        : `<th class="py-2 text-red-700">لم تُحدد مواد لهذه المرحلة في تبويب (ساعات المادة بالكورس والنسب)</th>`
+                    }
+                </tr>
+            `;
+
+            let bodyRowsHtml = '';
+            if (rows.length === 0) {
+                bodyRowsHtml = `<tr><td colspan="${Math.max(1, subjects.length) + 3}" class="p-4 text-center text-slate-400 font-bold">لا يوجد طلبة مسجلون في (${stageName}) ضمن خيارات الفرز المحددة.</td></tr>`;
+            } else {
+                bodyRowsHtml = rows.map((item, idx) => {
+                    const st = item.student;
+                    const coBadge = item.isCo ? ` <span class="text-[8.5px] text-purple-900 font-extrabold">(عبور)</span>` : '';
+
+                    const subCells = subjects.length > 0 ? subjects.map(sub => {
+                        const data = item.subjectScores[sub];
+                        if (data === null) {
+                            return `<td class="bg-slate-50 text-slate-400 font-bold">—</td>`;
+                        }
+                        let cellBg = "bg-white text-emerald-950";
+                        if (data.score === 0) cellBg = "bg-red-100 text-red-900 font-extrabold";
+                        else if (data.score < 3) cellBg = "bg-orange-100 text-orange-950 font-extrabold";
+                        else if (data.score < 5) cellBg = "bg-amber-100 text-amber-950 font-bold";
+
+                        const subNote = data.absenceHours > 0
+                            ? `<div class="text-[7.5px] text-red-700 font-semibold leading-none mt-0.5">(${data.absenceHours}س)</div>`
+                            : ``;
+
+                        return `
+                            <td class="${cellBg}">
+                                <div class="font-extrabold">${data.score}</div>
+                                ${subNote}
+                            </td>
+                        `;
+                    }).join('') : `<td class="text-slate-400">—</td>`;
+
+                    return `
+                        <tr class="hover:bg-slate-50">
+                            <td class="col-seq font-bold">${idx + 1}</td>
+                            <td onclick="showStudentModal('${st.id}')" class="col-name text-right pr-2 font-bold text-slate-950 cursor-pointer">${st.name}${coBadge}</td>
+                            <td class="col-grp font-bold">${st.group} (${st.study || 'صباحي'})</td>
+                            ${subCells}
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            return `
+                <div class="${isSecondSection ? 'stage-page-break pt-4 border-t-2 border-dashed border-slate-300' : ''} space-y-3">
+                    <!-- ترويسة الكشف الرسمية للطباعة PDF -->
+                    <div class="grid grid-cols-3 items-start border-b-2 border-slate-900 pb-2.5 w-full">
+                        <div class="text-right text-[11px] font-bold space-y-0.5 border border-slate-900 p-2 rounded bg-emerald-50/90" contenteditable="true">
+                            <div class="font-extrabold border-b border-slate-400 pb-0.5 text-emerald-950">جامعة الفرات الأوسط التقنية</div>
+                            <div class="text-slate-800">كلية البوليتكنيك - النجف</div>
+                            <div class="text-emerald-900 font-bold">قسم تقنيات التجميل والليزر</div>
+                            <div class="flex justify-between text-[9.5px] border-t border-slate-300 pt-0.5 text-slate-700">
+                                <span>الدراسة: ${studyLabel}</span>
+                                <span>العدد: ${rows.length} طالب</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center space-y-1">
+                            <div class="font-bold text-[11px]" contenteditable="true">العام الدراسي 2026 - 2027</div>
+                            <div class="font-extrabold text-sm border-b-2 border-slate-900 inline-block px-3 pb-0.5 text-emerald-950" contenteditable="true">
+                                كشف درجات تقييم الحضور والغيابات (من 5)
+                            </div>
+                            <div class="flex justify-center gap-4 font-extrabold text-xs pt-0.5 text-slate-900" contenteditable="true">
+                                <span class="bg-amber-100 px-2 py-0.5 rounded border border-amber-400">المرحلة: ${stageShort}</span>
+                                <span>الشعبة: ${groupLabel}</span>
+                            </div>
+                        </div>
+
+                        <div class="text-left space-y-1 text-[11px] font-bold pl-2" contenteditable="true">
+                            <div class="flex justify-end items-center gap-1"><span>التاريخ:</span> <span class="w-24 px-1 border-b border-dashed border-slate-800 text-left font-mono">${todayFormatted}</span></div>
+                            <div class="flex justify-end items-center gap-1"><span>الدرجة:</span> <span class="w-24 px-1 border-b border-dashed border-slate-800 text-center">من 5 درجات</span></div>
+                            <div class="text-[9px] text-slate-500 text-left pt-0.5">يُخصم 0.5 درجة عن كل ساعتين غياب</div>
+                        </div>
+                    </div>
+
+                    <!-- الجدول الرسمي المنظم -->
+                    <div class="overflow-x-auto eval-table-wrapper">
+                        <table class="eval-pdf-table">
+                            <thead>${headerRowHtml}</thead>
+                            <tbody>${bodyRowsHtml}</tbody>
+                        </table>
+                    </div>
+
+                    <!-- ذيل التوقيع الرسمي -->
+                    <div class="fixed-signature-box flex justify-between items-end pt-3 w-full">
+                        <div class="text-[9.5px] text-slate-500 font-bold" contenteditable="true">
+                            * الدرجة النهائية (5) للطالب المنتظم بدون غياب، ويُخصم نصف درجة (0.5) عن كل ساعتين غياب في المادة.
+                        </div>
+                        <div class="text-center font-bold text-xs space-y-0.5 min-w-[210px] border-t border-dotted border-slate-500 pt-1.5" contenteditable="true">
+                            <div class="font-extrabold text-slate-900">أ.م.د. محمد ناجح نعمة</div>
+                            <div class="text-slate-700 font-bold">رئيس قسم تقنيات التجميل والليزر</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderEvaluationTab() {
+            const container = document.getElementById('evalStagesContainer');
+            if (!container) return;
+
+            const selStage = document.getElementById('evalFilterStage')?.value || 'المرحلة الأولى';
+
+            if (selStage === 'ALL') {
+                const stage1Data = getStageEvaluationData('المرحلة الأولى');
+                const stage2Data = getStageEvaluationData('المرحلة الثانية');
+                container.innerHTML =
+                    buildOfficialEvaluationSheetHtml(stage1Data, false) +
+                    buildOfficialEvaluationSheetHtml(stage2Data, true);
+            } else {
+                const singleStageData = getStageEvaluationData(selStage);
+                container.innerHTML = buildOfficialEvaluationSheetHtml(singleStageData, false);
+            }
+        }
+
+        function exportEvaluationExcel() {
+            const selStage = document.getElementById('evalFilterStage')?.value || 'المرحلة الأولى';
+            const stagesToExport = selStage === 'ALL' ? ['المرحلة الأولى', 'المرحلة الثانية'] : [selStage];
+            const wb = XLSX.utils.book_new();
+            let totalExported = 0;
+
+            stagesToExport.forEach(stg => {
+                const { subjects, rows } = getStageEvaluationData(stg);
+                if (rows.length === 0) return;
+
+                const excelData = rows.map((item, idx) => {
+                    const st = item.student;
+                    const rowObj = {
+                        "ت": idx + 1,
+                        "اسم الطالب": item.isCo ? `${st.name} (عبور)` : st.name,
+                        "الصفة": item.isCo ? "عبور" : "نظامي",
+                        "المرحلة": stg,
+                        "الشعبة": st.group,
+                        "الدراسة": st.study || 'صباحي'
+                    };
+
+                    subjects.forEach(sub => {
+                        const data = item.subjectScores[sub];
+                        if (data === null) {
+                            rowObj[`${sub} (الدرجة من 5)`] = "غير مشمول";
+                            rowObj[`${sub} (ساعات الغياب)`] = "—";
+                        } else {
+                            rowObj[`${sub} (الدرجة من 5)`] = data.score;
+                            rowObj[`${sub} (ساعات الغياب)`] = data.absenceHours;
+                        }
+                    });
+
+                    return rowObj;
+                });
+
+                totalExported += excelData.length;
+                const ws = XLSX.utils.json_to_sheet(excelData);
+                XLSX.utils.book_append_sheet(wb, ws, stg);
+            });
+
+            if (totalExported === 0) {
+                alert('لا توجد بيانات مطابقة لتصديرها.');
+                return;
+            }
+
+            const selStudy = document.getElementById('evalFilterStudy')?.value || 'ALL';
+            const selGroup = document.getElementById('evalFilterGroup')?.value || 'ALL';
+            XLSX.writeFile(wb, `تقييم_الغيابات_من_5_${selStage}_${selStudy}_${selGroup}.xlsx`);
         }
 
         function getPenaltyBadgeClass(penalty) {
@@ -1943,7 +2546,6 @@
                 let matchName = !searchQuery || (s.name && s.name.toLowerCase().includes(searchQuery));
                 if (!matchStg || !matchG || !matchS || !matchName) return false;
 
-                // إذا تم اختيار مادة معينة في التصفية، فلا يُعرض طالب العبور إلا إذا كانت المادة ضمن مواده العابر بها
                 if (selSubject !== 'ALL' && !studentHasSubject(s, selSubject)) return false;
 
                 if (onlyAbsentChecked) {
@@ -2034,7 +2636,6 @@
             document.getElementById('tchTable').innerHTML = tRows.join('') || `<tr><td colspan="4" class="p-3 text-center text-slate-400">لا يوجد أساتذة مسجلون</td></tr>`;
         }
 
-        // 🔄 دوال إدارة الطلبة العبور (التحميل)
         function renderCrossOverSubjectCheckboxes(containerId, stageValue, selectedSubjects = []) {
             const container = document.getElementById(containerId);
             if (!container) return;
@@ -2114,6 +2715,7 @@
             renderCrossOverTable();
             renderAuditButtons(currentAuditStage);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
             alert(`✅ تم حفظ بيانات طالب العبور (${name}) في المواد المحددة (${selectedSubs.join(' ، ')}) بنجاح!`);
         }
@@ -2229,6 +2831,7 @@
                     renderCrossOverTable();
                     renderAuditButtons(currentAuditStage);
                     renderUI();
+                    renderEvaluationTab();
                     alert(`✅ اكتمل رفع قائمة طلبة العبور (${selectedStage} - شعبة ${selectedGroup} - ${selectedStudy}):\n• تم إضافة: ${addedCount} طالب عبور جديد.\n• تم دمج المواد لـ: ${updatedCount} طالب عبور مسجل مسبقاً.`);
                 } catch (err) {
                     alert("❌ حدث خطأ أثناء قراءة ملف الإكسل: " + err.message);
@@ -2641,6 +3244,9 @@
 
             saveToCloud('teachers');
             resetLectureForm();
+            updateSubjectFilterDropdown();
+            updateEvalSubjectDropdown();
+            renderEvaluationTab();
             renderUI();
         }
 
@@ -2853,6 +3459,8 @@
             saveToCloud('subjectConfigs');
             renderSubjectConfigsTable();
             updateSubjectFilterDropdown();
+            updateEvalSubjectDropdown();
+            renderEvaluationTab();
             renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
             renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
             generateAdminMemo();
@@ -2866,6 +3474,8 @@
                 saveToCloud('subjectConfigs');
                 renderSubjectConfigsTable();
                 updateSubjectFilterDropdown();
+                updateEvalSubjectDropdown();
+                renderEvaluationTab();
                 renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
                 renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
                 generateAdminMemo();
@@ -2881,7 +3491,7 @@
                     let s = db.subjectConfigs[key];
                     if(!s) continue;
                     let stageText = s.stage === 'ALL' ? 'مشتركة للمرحلتين' : normalizeStage(s.stage);
-                    let displayName = s.subjectName || key;
+                    let displayName = s.subjectName || (key.includes('__') ? key.split('__')[1] : key);
                     rows.push(`
                         <tr>
                             <td class="p-2.5 font-bold text-amber-900">${stageText}</td>
@@ -3050,6 +3660,7 @@
             previewGroupStudents(prevGroup, prevStudy);
             renderCrossOverTable();
             renderUI();
+            renderEvaluationTab();
         }
 
         function addNewStudentManually() {
@@ -3087,6 +3698,7 @@
             document.getElementById('manualStudentName').value = "";
             renderAuditButtons(currentAuditStage);
             renderUI();
+            renderEvaluationTab();
             alert(`✅ تم إضافة الطالب (${name}) إلى (${stage} - شعبة ${group} - ${study}) بنجاح!`);
         }
 
@@ -3102,6 +3714,7 @@
             renderCrossOverTable();
             if(refreshGroup && refreshStudy) previewGroupStudents(refreshGroup, refreshStudy);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
         }
 
@@ -3126,6 +3739,7 @@
             renderCrossOverTable();
             previewGroupStudents(groupName, studyType);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
         }
 
@@ -3197,6 +3811,7 @@
                     switchStageAudit(selectedStage);
                     previewGroupStudents(selectedGroup, selectedStudy);
                     renderUI();
+                    renderEvaluationTab();
                     alert(`✅ اكتملت العملية بنجاح لـ (${selectedStage} - شعبة ${selectedGroup} - ${selectedStudy}):\n• تم إضافة: ${addedCount} طالب جديد.\n• تم تخطي المكرر في نفس المرحلة: ${skippedCount}.`);
                 } catch(err) {
                     alert("❌ حدث خطأ أثناء قراءة ملف الإكسل: " + err.message);
@@ -3319,6 +3934,26 @@
             XLSX.writeFile(wb, `تقرير_غيابات_الطلبة_${selStage}_${selGroup}.xlsx`);
         }
 
+        function syncSingleStudentToCloud(st) {
+            const stIndex = db.students.findIndex(s => String(s.id) === String(st.id));
+            if (stIndex === -1) return;
+
+            recalculateStudentAbsenceHours(st);
+            const cleanStudent = sanitizeForFirebase(st);
+            db.students[stIndex] = cleanStudent;
+
+            isSavingNow = true;
+            document.getElementById('statusText').innerText = "⏳ جاري تحديث سجل الطالب...";
+
+            dbRef.child('students').child(String(stIndex)).set(cleanStudent).then(() => {
+                isSavingNow = false;
+                document.getElementById('statusText').innerText = `✅ تم حفظ التعديل للطالب (${st.name})`;
+            }).catch((err) => {
+                isSavingNow = false;
+                alert("❌ تعذر حفظ التعديل في السحابة: " + err.message);
+            });
+        }
+
         function showStudentModal(studentId) {
             const st = db.students.find(s => String(s.id) === String(studentId));
             if(!st) return;
@@ -3380,10 +4015,10 @@
             if(!st || !st.attendanceLog || !st.attendanceLog[logIdx]) return;
 
             st.attendanceLog[logIdx].status = st.attendanceLog[logIdx].status === 'ABSENT' ? 'PRESENT' : 'ABSENT';
-            recalculateStudentAbsenceHours(st);
-            saveToCloud('students');
+            syncSingleStudentToCloud(st);
             showStudentModal(st.id);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
         }
 
@@ -3392,10 +4027,10 @@
             if(!st || !st.attendanceLog || !st.attendanceLog[logIdx]) return;
 
             st.attendanceLog[logIdx].status = 'EXCUSED';
-            recalculateStudentAbsenceHours(st);
-            saveToCloud('students');
+            syncSingleStudentToCloud(st);
             showStudentModal(st.id);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
         }
 
@@ -3407,10 +4042,10 @@
             if(!confirm(`هل تريد حذف سجل (${logItem.subject || 'المادة'} - ${logItem.date || ''}) نهائياً من سجل الطالب؟`)) return;
 
             st.attendanceLog.splice(logIdx, 1);
-            recalculateStudentAbsenceHours(st);
-            saveToCloud('students');
+            syncSingleStudentToCloud(st);
             showStudentModal(st.id);
             renderUI();
+            renderEvaluationTab();
             generateAdminMemo();
         }
 
