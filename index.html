@@ -358,6 +358,7 @@
                 <button onclick="switchTab('subConfig')" id="btnSubConfig" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100 font-bold text-emerald-900">📚 ساعات المادة بالكورس والنسب</button>
                 <button onclick="switchTab('hol')" id="btnHol" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100 font-bold text-red-700">🏝️ العطل الرسمية والمناسبات</button>
                 <button onclick="switchTab('grp')" id="btnGrp" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100">رفع وتدقيق الطلاب (Excel)</button>
+                <button onclick="switchTab('crossOver')" id="btnCrossOver" class="tab-btn py-2 px-3.5 text-purple-900 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 font-extrabold">🔄 الطلبة العبور (التحميل)</button>
                 <button onclick="switchTab('memo')" id="btnMemo" class="tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100">📋 قسم المذكرات والأوامر الإدارية</button>
                 <button onclick="switchTab('admins')" id="btnAdmins" class="hidden tab-btn py-2 px-3.5 bg-amber-100 text-amber-950 border border-amber-400 rounded-lg hover:bg-amber-200 font-extrabold">👑 إدارة المشرفين (الأونر)</button>
             </div>
@@ -367,10 +368,17 @@
                 <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 space-y-3">
                     <div class="flex flex-wrap justify-between items-center gap-2">
                         <h3 class="font-bold text-emerald-900 text-sm">📥 تصدير تقارير الغيابات والتصفية:</h3>
-                        <label class="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-emerald-300 cursor-pointer font-bold text-emerald-950">
-                            <input type="checkbox" id="filterOnlyAbsentInPeriod" onchange="renderUI()" class="w-4 h-4 accent-emerald-800">
-                            <span>إظهار الطلبة الذين لديهم غيابات خلال الفترة المحددة فقط</span>
-                        </label>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="filterStudentTypeAtt" onchange="renderUI()" class="p-1.5 border border-purple-300 rounded-lg bg-white font-bold text-purple-950 text-xs">
+                                <option value="ALL">جميع الطلبة (النظاميين + العبور)</option>
+                                <option value="REGULAR">الطلبة النظاميين فقط</option>
+                                <option value="CROSSOVER">🔄 الطلبة العبور فقط</option>
+                            </select>
+                            <label class="flex items-center gap-1.5 bg-white px-3 py-1 rounded-lg border border-emerald-300 cursor-pointer font-bold text-emerald-950">
+                                <input type="checkbox" id="filterOnlyAbsentInPeriod" onchange="renderUI()" class="w-4 h-4 accent-emerald-800">
+                                <span>إظهار الطلبة الذين لديهم غيابات خلال الفترة المحددة فقط</span>
+                            </label>
+                        </div>
                     </div>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-7 gap-3">
@@ -628,6 +636,139 @@
                     <div id="auditButtonsContainer" class="space-y-2 pt-1"></div>
                     <div id="groupPreviewArea" class="mt-3 border rounded-xl p-3 bg-slate-50 min-h-[140px] max-h-[350px] overflow-y-auto">
                         <p class="text-slate-400 text-center py-4">اختر الشعبة والدراسة للتدقيق والإدارة.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 🔄 TAB: CROSS-OVER STUDENTS (الطلبة العبور / التحميل) -->
+            <div id="tabCrossOver" class="space-y-4 hidden text-xs">
+                <div class="bg-purple-50 p-4 rounded-xl border-2 border-purple-200 space-y-4">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b border-purple-200 pb-2">
+                        <div>
+                            <h3 class="font-extrabold text-purple-950 text-sm">🔄 إدارة الطلبة العبور (الراسبون بالعبور / التحميل لمواد محددة)</h3>
+                            <p class="text-[11px] text-purple-800 font-semibold mt-0.5">يُدرج اسم طالب العبور في سجل الغيابات والأوامر الإدارية للمواد التي تم تحديدها له فقط دون بقية مواد المرحلة.</p>
+                        </div>
+                        <span id="crossOverCounterBadge" class="bg-purple-700 text-white px-3 py-1 rounded-full font-extrabold text-xs">عدد طلبة العبور: 0</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- إضافة طالب عبور يدوياً -->
+                        <div class="bg-white p-4 rounded-xl border border-purple-200 space-y-3 shadow-sm">
+                            <div class="flex justify-between items-center border-b pb-2">
+                                <h4 class="font-extrabold text-purple-950" id="coFormTitle">➕ إضافة طالب عبور جديد وتحديد مواده:</h4>
+                                <button id="cancelCoEditBtn" onclick="resetCrossOverForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-0.5 rounded font-bold text-[11px]">إلغاء التعديل ✖</button>
+                            </div>
+                            <input type="hidden" id="editingCoStudentId" value="">
+                            <div>
+                                <label class="block font-bold mb-1 text-slate-700">اسم طالب العبور الثلاثي:</label>
+                                <input type="text" id="coStudentName" placeholder="أدخل اسم الطالب الكامل..." class="w-full p-2 border rounded-lg bg-slate-50 font-bold text-purple-950">
+                            </div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label class="block font-bold mb-1 text-slate-700">مرحلة المواد العابر بها:</label>
+                                    <select id="coStudentStage" onchange="renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', this.value)" class="w-full p-2 border rounded-lg font-bold bg-slate-50 text-purple-950">
+                                        <option value="المرحلة الأولى" selected>المرحلة الأولى</option>
+                                        <option value="المرحلة الثانية">المرحلة الثانية</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1 text-slate-700">الشعبة:</label>
+                                    <select id="coStudentGroup" class="w-full p-2 border rounded-lg font-bold bg-slate-50">
+                                        <option value="A1">A1</option><option value="A2">A2</option>
+                                        <option value="B1">B1</option><option value="B2">B2</option>
+                                        <option value="C1">C1</option><option value="C2">C2</option>
+                                        <option value="D1">D1</option><option value="D2">D2</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1 text-slate-700">الدراسة:</label>
+                                    <select id="coStudentStudy" class="w-full p-2 border rounded-lg font-bold bg-slate-50">
+                                        <option value="صباحي">صباحي</option>
+                                        <option value="مسائي">مسائي</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block font-bold mb-1.5 text-purple-950">📚 اختر المواد العابر بها الطالب فقط (يمكن اختيار مادة أو أكثر):</label>
+                                <div id="coSubjectsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-purple-50/70 p-2.5 rounded-lg border border-purple-200 max-h-40 overflow-y-auto"></div>
+                            </div>
+                            <button onclick="saveCrossOverStudent()" id="saveCoStudentBtn" class="w-full bg-purple-800 hover:bg-purple-900 text-white p-2.5 rounded-lg font-extrabold shadow">
+                                💾 حفظ طالب العبور بالمواد المحددة
+                            </button>
+                        </div>
+
+                        <!-- رفع قائمة طلبة عبور عبر Excel -->
+                        <div class="bg-white p-4 rounded-xl border border-purple-200 space-y-3 shadow-sm flex flex-col justify-between">
+                            <div class="space-y-3">
+                                <h4 class="font-extrabold text-purple-950 border-b pb-2">📊 رفع قائمة طلبة عبور عبر Excel (لمواد محددة):</h4>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <div>
+                                        <label class="block font-bold mb-1 text-slate-700">مرحلة المواد:</label>
+                                        <select id="coExStage" onchange="renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', this.value)" class="w-full p-2 border rounded-lg font-bold bg-slate-50 text-purple-950">
+                                            <option value="المرحلة الأولى" selected>المرحلة الأولى</option>
+                                            <option value="المرحلة الثانية">المرحلة الثانية</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold mb-1 text-slate-700">الشعبة:</label>
+                                        <select id="coExGroup" class="w-full p-2 border rounded-lg font-bold bg-slate-50">
+                                            <option value="A1">A1</option><option value="A2">A2</option>
+                                            <option value="B1">B1</option><option value="B2">B2</option>
+                                            <option value="C1">C1</option><option value="C2">C2</option>
+                                            <option value="D1">D1</option><option value="D2">D2</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block font-bold mb-1 text-slate-700">الدراسة:</label>
+                                        <select id="coExStudy" class="w-full p-2 border rounded-lg font-bold bg-slate-50">
+                                            <option value="صباحي">صباحي</option>
+                                            <option value="مسائي">مسائي</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1.5 text-purple-950">📚 اختر المواد العابر بها طلبة هذا الملف:</label>
+                                    <div id="coExSubjectsCheckboxes" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-purple-50/70 p-2.5 rounded-lg border border-purple-200 max-h-36 overflow-y-auto"></div>
+                                </div>
+                                <div>
+                                    <label class="block font-bold mb-1 text-slate-700">ملف Excel بأسماء طلبة العبور:</label>
+                                    <input type="file" id="coExFile" accept=".xlsx, .xls, .csv" class="block w-full bg-slate-50 p-1.5 border rounded-lg">
+                                </div>
+                            </div>
+                            <button onclick="uploadCrossOverExcel()" class="w-full bg-emerald-800 hover:bg-emerald-900 text-white p-2.5 rounded-lg font-extrabold shadow">
+                                🚀 رفع قائمة طلبة العبور بالمواد المحددة
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- جدول عرض وإدارة الطلبة العبور -->
+                <div class="bg-white p-4 rounded-xl border space-y-3">
+                    <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2">
+                        <h3 class="font-extrabold text-slate-800">📋 قائمة الطلبة العبور المسجلين وموادهم المحددة:</h3>
+                        <div class="flex flex-wrap gap-2 items-center">
+                            <input type="text" id="coSearchInput" oninput="renderCrossOverTable()" placeholder="🔍 بحث باسم طالب العبور..." class="p-1.5 border rounded-lg bg-slate-50 font-bold text-xs">
+                            <select id="coFilterStage" onchange="renderCrossOverTable()" class="p-1.5 border rounded-lg bg-slate-50 font-bold text-xs text-purple-950">
+                                <option value="ALL">جميع المراحل</option>
+                                <option value="المرحلة الأولى">المرحلة الأولى</option>
+                                <option value="المرحلة الثانية">المرحلة الثانية</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="border rounded-xl overflow-hidden">
+                        <table class="w-full text-right">
+                            <thead class="bg-purple-100/80 text-purple-950 font-extrabold">
+                                <tr>
+                                    <th class="p-2.5 w-10">ت</th>
+                                    <th class="p-2.5">اسم طالب العبور</th>
+                                    <th class="p-2.5">المرحلة والشعبة</th>
+                                    <th class="p-2.5">الدراسة</th>
+                                    <th class="p-2.5">المواد العابر بها فقط</th>
+                                    <th class="p-2.5">الإجراءات</th>
+                                </tr>
+                            </thead>
+                            <tbody id="crossOverTableBody" class="divide-y"></tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -1021,6 +1162,30 @@
             return normalizeStage(studentStage) === normalizeStage(filterStage);
         }
 
+        // 🔄 دوال التحقق من الطالب العبور ومواده المخصصة
+        function isStudentCrossOver(student) {
+            return Boolean(student && student.isCrossOver === true);
+        }
+
+        function getStudentApplicableSubjects(student, stageFilter = 'ALL') {
+            const stStage = normalizeStage(student.stage);
+            const allStageSubjects = getDefinedSubjectsList(stageFilter === 'ALL' ? stStage : stageFilter);
+
+            if (isStudentCrossOver(student)) {
+                const assigned = normalizeArray(student.crossOverSubjects);
+                return allStageSubjects.filter(sub =>
+                    assigned.some(aSub => checkSubjectMatch(aSub, sub))
+                );
+            }
+            return allStageSubjects;
+        }
+
+        function studentHasSubject(student, subjectName) {
+            if (!isStudentCrossOver(student)) return true;
+            const assigned = normalizeArray(student.crossOverSubjects);
+            return assigned.some(aSub => checkSubjectMatch(aSub, subjectName));
+        }
+
         function getAcademicSundayTimestamp(dateObj = new Date()) {
             const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
             const day = d.getDay();
@@ -1367,6 +1532,15 @@
 
         window.onload = function() { startRealtimeSync(); };
 
+        function updateStudentsCounterBadge() {
+            const st1Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الأولى' && !isStudentCrossOver(s)).length;
+            const st2Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الثانية' && !isStudentCrossOver(s)).length;
+            const coCount = db.students.filter(s => isStudentCrossOver(s)).length;
+            document.getElementById('totalStudentsCounterBadge').innerText = `👥 المجموع: ${db.students.length} (أولى: ${st1Count} | ثانية: ${st2Count} | عبور: ${coCount})`;
+            const coBadge = document.getElementById('crossOverCounterBadge');
+            if (coBadge) coBadge.innerText = `عدد طلبة العبور: ${coCount}`;
+        }
+
         function processIncomingSnapshot(snapshot) {
             if (snapshot.exists()) {
                 const data = snapshot.val();
@@ -1385,7 +1559,8 @@
 
                 const rawStudents = normalizeArray(data.students).map(st => ({
                     ...st,
-                    attendanceLog: normalizeArray(st.attendanceLog)
+                    attendanceLog: normalizeArray(st.attendanceLog),
+                    crossOverSubjects: st.isCrossOver ? normalizeArray(st.crossOverSubjects) : undefined
                 }));
 
                 const { fixedList, hasDuplicates } = ensureUniqueStudentIds(rawStudents);
@@ -1418,9 +1593,7 @@
                 const effectiveWeek = getEffectiveAcademicWeekNumber();
                 document.getElementById('academicWeekInput').value = effectiveWeek;
                 updateAutoWeekButtonUI();
-                const st1Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الأولى').length;
-                const st2Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الثانية').length;
-                document.getElementById('totalStudentsCounterBadge').innerText = `👥 المجموع: ${db.students.length} (أولى: ${st1Count} | ثانية: ${st2Count})`;
+                updateStudentsCounterBadge();
                 document.getElementById('statusText').innerText = `✅ متصل بالسحابة (${db.students.length} طالب | ${Object.keys(db.teachers).length} أستاذ)`;
             } else {
                 document.getElementById('statusText').innerText = "⚠️ السحابة فارغة حالياً (في انتظار الإدخال)";
@@ -1441,6 +1614,9 @@
             updateTeachersDropdown();
             updateTemplatesDropdown();
             updateSubjectFilterDropdown();
+            renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage')?.value || 'المرحلة الأولى');
+            renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage')?.value || 'المرحلة الأولى');
+            renderCrossOverTable();
             renderUI();
             renderHolidaysTable();
             renderSubjectConfigsTable();
@@ -1477,17 +1653,11 @@
 
             isSavingNow = true;
             document.getElementById('statusText').innerText = "⏳ جاري الحفظ في السحابة...";
-            
-            const updateCounterBadge = () => {
-                const st1Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الأولى').length;
-                const st2Count = db.students.filter(s => normalizeStage(s.stage) === 'المرحلة الثانية').length;
-                document.getElementById('totalStudentsCounterBadge').innerText = `👥 المجموع: ${db.students.length} (أولى: ${st1Count} | ثانية: ${st2Count})`;
-            };
 
             if (specificPath && db[specificPath] !== undefined) {
                 dbRef.child(specificPath).set(db[specificPath]).then(() => {
                     isSavingNow = false;
-                    updateCounterBadge();
+                    updateStudentsCounterBadge();
                     document.getElementById('statusText').innerText = `✅ تم الحفظ سحابياً (${db.students.length} طالب)`;
                 }).catch((err) => {
                     isSavingNow = false;
@@ -1508,7 +1678,7 @@
                 admins: db.admins || {}
             }).then(() => {
                 isSavingNow = false;
-                updateCounterBadge();
+                updateStudentsCounterBadge();
                 document.getElementById('statusText').innerText = `✅ تم الحفظ والمزامنة (${db.students.length} طالب)`;
             }).catch((err) => {
                 isSavingNow = false;
@@ -1542,7 +1712,7 @@
 
         function switchTab(t) {
             if (t === 'admins' && currentLoggedRole !== 'OWNER') return;
-            const tabs = ['att', 'tch', 'subConfig', 'hol', 'grp', 'memo', 'admins'];
+            const tabs = ['att', 'tch', 'subConfig', 'hol', 'grp', 'crossOver', 'memo', 'admins'];
             
             tabs.forEach(x => {
                 let tabElem = document.getElementById('tab' + x.charAt(0).toUpperCase() + x.slice(1));
@@ -1551,6 +1721,8 @@
                 if (btnElem) {
                     if (x === 'admins') {
                         btnElem.className = `${currentLoggedRole === 'OWNER' ? '' : 'hidden'} tab-btn py-2 px-3.5 bg-amber-100 text-amber-950 border border-amber-400 rounded-lg hover:bg-amber-200 font-extrabold`;
+                    } else if (x === 'crossOver') {
+                        btnElem.className = "tab-btn py-2 px-3.5 text-purple-900 bg-purple-50 border border-purple-200 rounded-lg hover:bg-purple-100 font-extrabold";
                     } else {
                         btnElem.className = "tab-btn py-2 px-3.5 text-slate-600 rounded-lg hover:bg-slate-100 font-bold";
                     }
@@ -1561,13 +1733,22 @@
             let activeBtn = document.getElementById('btn' + t.charAt(0).toUpperCase() + t.slice(1));
             if (activeTab) activeTab.classList.remove('hidden');
             if (activeBtn) {
-                activeBtn.className = t === 'admins' 
-                    ? "tab-btn py-2 px-3.5 bg-amber-600 text-white rounded-lg shadow font-extrabold"
-                    : "tab-btn py-2 px-3.5 bg-emerald-800 text-white rounded-lg shadow font-bold";
+                if (t === 'admins') {
+                    activeBtn.className = "tab-btn py-2 px-3.5 bg-amber-600 text-white rounded-lg shadow font-extrabold";
+                } else if (t === 'crossOver') {
+                    activeBtn.className = "tab-btn py-2 px-3.5 bg-purple-800 text-white rounded-lg shadow font-extrabold";
+                } else {
+                    activeBtn.className = "tab-btn py-2 px-3.5 bg-emerald-800 text-white rounded-lg shadow font-bold";
+                }
             }
 
             if (t === 'memo') generateAdminMemo();
             if (t === 'grp') renderAuditButtons(currentAuditStage);
+            if (t === 'crossOver') {
+                renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
+                renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
+                renderCrossOverTable();
+            }
             if (t === 'admins') renderAdminsTable();
         }
 
@@ -1746,19 +1927,27 @@
             let selGroup = document.getElementById('exportGroup').value;
             let selStudy = document.getElementById('exportStudy').value;
             let selSubject = document.getElementById('exportSubjectFilter').value;
+            let selStudentType = document.getElementById('filterStudentTypeAtt') ? document.getElementById('filterStudentTypeAtt').value : 'ALL';
             let searchQuery = document.getElementById('searchStudentName') ? document.getElementById('searchStudentName').value.trim().toLowerCase() : '';
             let onlyAbsentChecked = document.getElementById('filterOnlyAbsentInPeriod') ? document.getElementById('filterOnlyAbsentInPeriod').checked : false;
             let timeFilter = getActiveTimeFilter();
 
             let displayedStudents = db.students.filter(s => {
+                let isCo = isStudentCrossOver(s);
+                if (selStudentType === 'REGULAR' && isCo) return false;
+                if (selStudentType === 'CROSSOVER' && !isCo) return false;
+
                 let matchStg = matchesStage(s.stage, selStage);
                 let matchG = matchesGroup(s.group, selGroup);
                 let matchS = matchesStudy(s.study, selStudy);
                 let matchName = !searchQuery || (s.name && s.name.toLowerCase().includes(searchQuery));
                 if (!matchStg || !matchG || !matchS || !matchName) return false;
 
+                // إذا تم اختيار مادة معينة في التصفية، فلا يُعرض طالب العبور إلا إذا كانت المادة ضمن مواده العابر بها
+                if (selSubject !== 'ALL' && !studentHasSubject(s, selSubject)) return false;
+
                 if (onlyAbsentChecked) {
-                    let stSubjects = getDefinedSubjectsList(normalizeStage(s.stage));
+                    let stSubjects = getStudentApplicableSubjects(s, normalizeStage(s.stage));
                     let hasAbsenceInPeriod = stSubjects.some(sub => {
                         if (selSubject !== 'ALL' && !checkSubjectMatch(sub, selSubject)) return false;
                         return calculatePenaltyForSubject(s, sub, timeFilter.startDate, timeFilter.endDate, timeFilter.week).absenceHours > 0;
@@ -1770,14 +1959,16 @@
 
             document.getElementById('attTable').innerHTML = displayedStudents.map(s => {
                 let stStage = normalizeStage(s.stage);
-                let studentSubjects = getDefinedSubjectsList(stStage);
+                let isCo = isStudentCrossOver(s);
+                let studentSubjects = getStudentApplicableSubjects(s, stStage);
+
                 let subjectDetailsHtml = studentSubjects.map(sub => {
                     if(selSubject !== 'ALL' && !checkSubjectMatch(sub, selSubject)) return '';
                     let res = calculatePenaltyForSubject(s, sub, timeFilter.startDate, timeFilter.endDate, timeFilter.week);
                     let badgeClass = getPenaltyBadgeClass(res.penalty);
 
                     return `
-                        <div class="bg-slate-50 p-2 rounded border mb-1 flex justify-between items-center text-[11px]">
+                        <div class="${isCo ? 'bg-purple-50/70 border-purple-200' : 'bg-slate-50'} p-2 rounded border mb-1 flex justify-between items-center text-[11px]">
                             <span class="font-bold text-emerald-900 w-1/3">${sub}:</span>
                             <span class="font-bold text-red-600 w-1/4">${res.absenceHours} ساعات (${res.percentage}%)</span>
                             <span class="px-2 py-0.5 rounded text-[10px] w-1/3 text-center ${badgeClass}">${res.penalty}</span>
@@ -1786,15 +1977,19 @@
                 }).filter(Boolean).join('');
 
                 let stageBadgeColor = stStage === 'المرحلة الأولى' ? 'bg-blue-100 text-blue-900' : 'bg-emerald-100 text-emerald-900';
+                let crossOverBadge = isCo ? `<span class="bg-purple-700 text-white px-2 py-0.5 rounded-full text-[9.5px] font-extrabold mr-1">🔄 عبور (${studentSubjects.length} مادة)</span>` : '';
 
                 return `
-                    <tr class="hover:bg-slate-50">
-                        <td onclick="showStudentModal('${s.id}')" class="p-2.5 font-bold text-emerald-800 cursor-pointer underline">${s.name}</td>
+                    <tr class="hover:bg-slate-50 ${isCo ? 'bg-purple-50/25' : ''}">
+                        <td onclick="showStudentModal('${s.id}')" class="p-2.5 font-bold text-emerald-800 cursor-pointer underline">
+                            ${s.name} ${crossOverBadge}
+                        </td>
                         <td class="p-2.5 font-bold"><span class="${stageBadgeColor} px-2 py-0.5 rounded text-[10px] ml-1">${stStage}</span> شعبة ${s.group}</td>
                         <td class="p-2.5 font-bold text-emerald-900">${s.study || 'صباحي'}</td>
-                        <td class="p-2.5 space-y-1">${subjectDetailsHtml || '<span class="text-slate-400">لا توجد غيابات مسجلة</span>'}</td>
+                        <td class="p-2.5 space-y-1">${subjectDetailsHtml || '<span class="text-slate-400">لا توجد مواد محددة</span>'}</td>
                         <td class="p-2.5 space-x-1 space-x-reverse">
                             <button onclick="showStudentModal('${s.id}')" class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded font-bold">تعديل الغيابات ✏️</button>
+                            ${isCo ? `<button onclick="editCrossOverFromAnywhere('${s.id}')" class="bg-purple-100 text-purple-900 px-2 py-1 rounded font-bold">مواد العبور 🔄</button>` : ''}
                             <button onclick="deleteSingleStudent('${s.id}')" class="bg-red-100 text-red-700 px-2.5 py-1 rounded font-bold">حذف 🗑️</button>
                         </td>
                     </tr>
@@ -1837,6 +2032,247 @@
                 }
             }
             document.getElementById('tchTable').innerHTML = tRows.join('') || `<tr><td colspan="4" class="p-3 text-center text-slate-400">لا يوجد أساتذة مسجلون</td></tr>`;
+        }
+
+        // 🔄 دوال إدارة الطلبة العبور (التحميل)
+        function renderCrossOverSubjectCheckboxes(containerId, stageValue, selectedSubjects = []) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const subjects = getDefinedSubjectsList(stageValue);
+            if (subjects.length === 0) {
+                container.innerHTML = `<p class="col-span-2 text-slate-500 text-center py-2">لا توجد مواد مسجلة لهذه المرحلة، أضف المواد من تبويب (ساعات المادة بالكورس والنسب) أولاً.</p>`;
+                return;
+            }
+            container.innerHTML = subjects.map(sub => {
+                const isChecked = selectedSubjects.some(s => checkSubjectMatch(s, sub)) ? 'checked' : '';
+                return `
+                    <label class="flex items-center gap-2 bg-white p-1.5 rounded border border-purple-200 cursor-pointer hover:bg-purple-100/60 font-bold text-slate-800 text-[11px]">
+                        <input type="checkbox" value="${sub}" ${isChecked} class="w-4 h-4 accent-purple-800">
+                        <span>${sub}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function getCheckedSubjectsFromContainer(containerId) {
+            const container = document.getElementById(containerId);
+            if (!container) return [];
+            return Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+        }
+
+        function saveCrossOverStudent() {
+            const editId = document.getElementById('editingCoStudentId').value;
+            const name = document.getElementById('coStudentName').value.trim();
+            const stage = normalizeStage(document.getElementById('coStudentStage').value);
+            const group = document.getElementById('coStudentGroup').value;
+            const study = document.getElementById('coStudentStudy').value;
+            const selectedSubs = getCheckedSubjectsFromContainer('coSubjectsCheckboxes');
+
+            if (!name) { alert('⚠️ يرجى إدخال اسم طالب العبور الثلاثي.'); return; }
+            if (selectedSubs.length === 0) { alert('⚠️ يرجى تحديد مادة واحدة على الأقل من المواد العابر بها الطالب.'); return; }
+
+            if (!db.students) db.students = [];
+
+            if (editId) {
+                const st = db.students.find(s => String(s.id) === String(editId));
+                if (st) {
+                    st.name = name;
+                    st.stage = stage;
+                    st.group = group;
+                    st.study = study;
+                    st.isCrossOver = true;
+                    st.crossOverSubjects = selectedSubs;
+                }
+            } else {
+                const exists = db.students.some(s =>
+                    isStudentCrossOver(s) &&
+                    normalizeStage(s.stage) === stage &&
+                    s.name.trim() === name &&
+                    s.group === group &&
+                    (s.study || 'صباحي') === study
+                );
+                if (exists) {
+                    alert(`⚠️ طالب العبور (${name}) مسجل مسبقاً في (${stage} - شعبة ${group} - ${study}). يمكنك تعديل مواده من الجدول أدناه.`);
+                    return;
+                }
+
+                db.students.push({
+                    id: generateUniqueStudentId(db.students.length),
+                    name,
+                    stage,
+                    group,
+                    study,
+                    isCrossOver: true,
+                    crossOverSubjects: selectedSubs,
+                    absenceHours: 0,
+                    attendanceLog: []
+                });
+            }
+
+            saveToCloud('students');
+            resetCrossOverForm();
+            renderCrossOverTable();
+            renderAuditButtons(currentAuditStage);
+            renderUI();
+            generateAdminMemo();
+            alert(`✅ تم حفظ بيانات طالب العبور (${name}) في المواد المحددة (${selectedSubs.join(' ، ')}) بنجاح!`);
+        }
+
+        function editCrossOverStudent(studentId) {
+            const st = db.students.find(s => String(s.id) === String(studentId));
+            if (!st) return;
+
+            document.getElementById('editingCoStudentId').value = st.id;
+            document.getElementById('coStudentName').value = st.name || '';
+            const stg = normalizeStage(st.stage);
+            document.getElementById('coStudentStage').value = stg;
+            document.getElementById('coStudentGroup').value = st.group || 'A1';
+            document.getElementById('coStudentStudy').value = st.study || 'صباحي';
+
+            renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', stg, normalizeArray(st.crossOverSubjects));
+
+            document.getElementById('coFormTitle').innerText = `✏️ تعديل بيانات ومواد طالب العبور: ${st.name}`;
+            document.getElementById('saveCoStudentBtn').innerText = "🔄 تحديث بيانات ومواد طالب العبور";
+            document.getElementById('cancelCoEditBtn').classList.remove('hidden');
+        }
+
+        function editCrossOverFromAnywhere(studentId) {
+            switchTab('crossOver');
+            editCrossOverStudent(studentId);
+        }
+
+        function resetCrossOverForm() {
+            document.getElementById('editingCoStudentId').value = "";
+            document.getElementById('coStudentName').value = "";
+            const stg = document.getElementById('coStudentStage').value || 'المرحلة الأولى';
+            renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', stg, []);
+            document.getElementById('coFormTitle').innerText = "➕ إضافة طالب عبور جديد وتحديد مواده:";
+            document.getElementById('saveCoStudentBtn').innerText = "💾 حفظ طالب العبور بالمواد المحددة";
+            document.getElementById('cancelCoEditBtn').classList.add('hidden');
+        }
+
+        function uploadCrossOverExcel() {
+            if (!isInitialLoadDone) {
+                alert("⚠️ انتظر اكتمال تحميل البيانات من السحابة أولاً.");
+                return;
+            }
+            const fileInput = document.getElementById('coExFile');
+            const file = fileInput.files[0];
+            if (!file) { alert('⚠️ يرجى اختيار ملف Excel (.xlsx / .xls / .csv) أولاً.'); return; }
+
+            const selectedStage = normalizeStage(document.getElementById('coExStage').value);
+            const selectedGroup = document.getElementById('coExGroup').value;
+            const selectedStudy = document.getElementById('coExStudy').value;
+            const selectedSubs = getCheckedSubjectsFromContainer('coExSubjectsCheckboxes');
+
+            if (selectedSubs.length === 0) {
+                alert('⚠️ يرجى تحديد مادة واحدة على الأقل من المواد العابر بها طلبة هذا الملف.');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    let addedCount = 0;
+                    let updatedCount = 0;
+                    if (!db.students) db.students = [];
+
+                    rows.forEach((row, rIdx) => {
+                        if (!row || row.length === 0) return;
+                        let candidateName = "";
+                        for (let c = 0; c < row.length; c++) {
+                            let cellVal = String(row[c] || '').trim();
+                            if (cellVal && isNaN(cellVal) && cellVal.length > 2) {
+                                candidateName = cellVal;
+                                break;
+                            }
+                        }
+                        if (!candidateName) return;
+                        const lowerHeader = candidateName.toLowerCase();
+                        if (lowerHeader === 'اسم الطالب' || lowerHeader === 'الاسم' || lowerHeader === 'name' || lowerHeader === 'student name') return;
+
+                        const existingCo = db.students.find(s =>
+                            isStudentCrossOver(s) &&
+                            normalizeStage(s.stage) === selectedStage &&
+                            s.name.trim() === candidateName &&
+                            s.group === selectedGroup &&
+                            (s.study || 'صباحي') === selectedStudy
+                        );
+
+                        if (existingCo) {
+                            const merged = new Set([...normalizeArray(existingCo.crossOverSubjects), ...selectedSubs]);
+                            existingCo.crossOverSubjects = Array.from(merged);
+                            updatedCount++;
+                        } else {
+                            db.students.push({
+                                id: generateUniqueStudentId(db.students.length + rIdx),
+                                name: candidateName,
+                                stage: selectedStage,
+                                group: selectedGroup,
+                                study: selectedStudy,
+                                isCrossOver: true,
+                                crossOverSubjects: [...selectedSubs],
+                                absenceHours: 0,
+                                attendanceLog: []
+                            });
+                            addedCount++;
+                        }
+                    });
+
+                    saveToCloud('students');
+                    fileInput.value = "";
+                    renderCrossOverTable();
+                    renderAuditButtons(currentAuditStage);
+                    renderUI();
+                    alert(`✅ اكتمل رفع قائمة طلبة العبور (${selectedStage} - شعبة ${selectedGroup} - ${selectedStudy}):\n• تم إضافة: ${addedCount} طالب عبور جديد.\n• تم دمج المواد لـ: ${updatedCount} طالب عبور مسجل مسبقاً.`);
+                } catch (err) {
+                    alert("❌ حدث خطأ أثناء قراءة ملف الإكسل: " + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function renderCrossOverTable() {
+            const tbody = document.getElementById('crossOverTableBody');
+            if (!tbody) return;
+
+            const searchQ = (document.getElementById('coSearchInput')?.value || '').trim().toLowerCase();
+            const filterStg = document.getElementById('coFilterStage')?.value || 'ALL';
+
+            const coStudents = (db.students || []).filter(s => {
+                if (!isStudentCrossOver(s)) return false;
+                if (!matchesStage(s.stage, filterStg)) return false;
+                if (searchQ && !(s.name && s.name.toLowerCase().includes(searchQ))) return false;
+                return true;
+            });
+
+            if (coStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400 font-bold">لا يوجد طلبة عبور مسجلون حالياً.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = coStudents.map((st, idx) => {
+                const subs = normalizeArray(st.crossOverSubjects);
+                const subsBadges = subs.map(sub => `<span class="inline-block bg-purple-100 text-purple-950 border border-purple-300 px-2 py-0.5 rounded font-bold text-[10.5px] m-0.5">${sub}</span>`).join('');
+                return `
+                    <tr class="hover:bg-purple-50/40">
+                        <td class="p-2.5 font-bold">${idx + 1}</td>
+                        <td onclick="showStudentModal('${st.id}')" class="p-2.5 font-extrabold text-purple-950 cursor-pointer underline">${st.name}</td>
+                        <td class="p-2.5 font-bold">${normalizeStage(st.stage)} - شعبة ${st.group}</td>
+                        <td class="p-2.5 font-bold">${st.study || 'صباحي'}</td>
+                        <td class="p-2.5">${subsBadges || '<span class="text-red-500">لم تُحدد مواد</span>'}</td>
+                        <td class="p-2.5 space-x-1 space-x-reverse">
+                            <button onclick="editCrossOverStudent('${st.id}')" class="bg-purple-100 hover:bg-purple-200 text-purple-950 px-2.5 py-1 rounded font-bold">تعديل المواد ✏️</button>
+                            <button onclick="deleteSingleStudent('${st.id}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2.5 py-1 rounded font-bold">حذف 🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function matchesMemoGroup(studentGroup, filterGroup) {
@@ -1888,10 +2324,15 @@
                 if(!matchesMemoGroup(st.group, filterGroup)) return;
                 if(filterStudy !== 'ALL' && !matchesStudy(st.study, filterStudy)) return;
 
+                let isCo = isStudentCrossOver(st);
                 let subjectPenaltyMap = {};
                 let hasPunishment = false;
 
                 subjects.forEach(sub => {
+                    if (isCo && !studentHasSubject(st, sub)) {
+                        subjectPenaltyMap[sub] = 'غير مشمول';
+                        return;
+                    }
                     let res = calculatePenaltyForSubject(st, sub, startDate, endDate, filterWeek !== 'ALL' ? filterWeek : null);
                     subjectPenaltyMap[sub] = res.penalty;
                     if (res.penalty !== 'بدون عقوبة') hasPunishment = true;
@@ -1906,6 +2347,9 @@
 
                 let cellsHtml = subjects.map(sub => {
                     let currentP = subjectPenaltyMap[sub] || 'بدون عقوبة';
+                    if (currentP === 'غير مشمول') {
+                        return `<td class="p-1 text-[9px] font-semibold text-center text-slate-400 bg-slate-50">—</td>`;
+                    }
                     let cellStyleClass = "text-slate-600 bg-white";
                     if(currentP.includes('تنبيه')) cellStyleClass = "text-amber-900 bg-amber-100 font-bold";
                     else if(currentP.includes('إنذار أولي')) cellStyleClass = "text-orange-900 bg-orange-100 font-bold";
@@ -1914,10 +2358,12 @@
                     return `<td class="p-1 text-[9.5px] font-bold text-center ${cellStyleClass}">${currentP}</td>`;
                 }).join('');
 
+                let coLabel = isCo ? ' <span class="text-[8.5px] text-purple-900">(عبور)</span>' : '';
+
                 rowsHtml.push(`
                     <tr class="hover:bg-slate-50">
                         <td class="font-bold">${counter++}</td>
-                        <td class="text-right font-bold pr-2">${st.name}</td>
+                        <td class="text-right font-bold pr-2">${st.name}${coLabel}</td>
                         <td class="font-bold">${st.group} (${st.study || 'صباحي'})</td>
                         ${cellsHtml}
                     </tr>
@@ -1947,9 +2393,10 @@
                 if(!matchesMemoGroup(st.group, filterGroup)) return;
                 if(filterStudy !== 'ALL' && !matchesStudy(st.study, filterStudy)) return;
 
+                let isCo = isStudentCrossOver(st);
                 let rowObj = {
                     "ت": counter,
-                    "اسم الطالب": st.name,
+                    "اسم الطالب": isCo ? `${st.name} (عبور)` : st.name,
                     "المرحلة": normalizeStage(st.stage),
                     "الشعبة والدراسة": `${st.group} (${st.study || 'صباحي'})`
                 };
@@ -1958,6 +2405,11 @@
                 let subjectPenaltyMap = {};
 
                 subjects.forEach(sub => {
+                    if (isCo && !studentHasSubject(st, sub)) {
+                        rowObj[sub] = "— (غير مشمول)";
+                        subjectPenaltyMap[sub] = "غير مشمول";
+                        return;
+                    }
                     let res = calculatePenaltyForSubject(st, sub, startDate, endDate, filterWeek !== 'ALL' ? filterWeek : null);
                     rowObj[sub] = res.penalty;
                     subjectPenaltyMap[sub] = res.penalty;
@@ -2401,6 +2853,8 @@
             saveToCloud('subjectConfigs');
             renderSubjectConfigsTable();
             updateSubjectFilterDropdown();
+            renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
+            renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
             generateAdminMemo();
             document.getElementById('confSubName').value = "";
         }
@@ -2412,6 +2866,8 @@
                 saveToCloud('subjectConfigs');
                 renderSubjectConfigsTable();
                 updateSubjectFilterDropdown();
+                renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
+                renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
                 generateAdminMemo();
             }
         }
@@ -2548,10 +3004,13 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y text-[11px]">
-                        ${filtered.map((st, idx) => `
-                            <tr class="hover:bg-slate-50">
+                        ${filtered.map((st, idx) => {
+                            const isCo = isStudentCrossOver(st);
+                            const coTag = isCo ? `<span class="bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold mr-1">🔄 عبور (${normalizeArray(st.crossOverSubjects).length} مادة)</span>` : '';
+                            return `
+                            <tr class="hover:bg-slate-50 ${isCo ? 'bg-purple-50/30' : ''}">
                                 <td class="p-2 font-bold">${idx + 1}</td>
-                                <td class="p-2 font-bold text-slate-900">${st.name}</td>
+                                <td class="p-2 font-bold text-slate-900">${st.name} ${coTag}</td>
                                 <td class="p-2 flex flex-wrap gap-1 items-center">
                                     <select id="moveStage_${st.id}" class="p-1 border rounded bg-white font-bold text-emerald-900">
                                         <option value="المرحلة الأولى" ${normalizeStage(st.stage)==='المرحلة الأولى'?'selected':''}>المرحلة الأولى</option>
@@ -2570,7 +3029,7 @@
                                     <button onclick="deleteSingleStudent('${st.id}', '${groupName}', '${studyType}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded font-bold">حذف 🗑️</button>
                                 </td>
                             </tr>
-                        `).join('')}
+                        `}).join('')}
                     </tbody>
                 </table>
             `;
@@ -2589,6 +3048,7 @@
             saveToCloud('students');
             renderAuditButtons(currentAuditStage);
             previewGroupStudents(prevGroup, prevStudy);
+            renderCrossOverTable();
             renderUI();
         }
 
@@ -2602,6 +3062,7 @@
             if(!db.students) db.students = [];
 
             const existsInSameStage = db.students.some(s =>
+                !isStudentCrossOver(s) &&
                 normalizeStage(s.stage) === stage &&
                 s.name.trim() === name &&
                 s.group === group &&
@@ -2638,6 +3099,7 @@
             db.students.splice(idx, 1);
             saveToCloud('students');
             renderAuditButtons(currentAuditStage);
+            renderCrossOverTable();
             if(refreshGroup && refreshStudy) previewGroupStudents(refreshGroup, refreshStudy);
             renderUI();
             generateAdminMemo();
@@ -2661,6 +3123,7 @@
 
             saveToCloud('students');
             renderAuditButtons(currentAuditStage);
+            renderCrossOverTable();
             previewGroupStudents(groupName, studyType);
             renderUI();
             generateAdminMemo();
@@ -2706,6 +3169,7 @@
                         if(lowerHeader === 'اسم الطالب' || lowerHeader === 'الاسم' || lowerHeader === 'name' || lowerHeader === 'student name') return;
 
                         const alreadyExistsInSameStage = db.students.some(s =>
+                            !isStudentCrossOver(s) &&
                             normalizeStage(s.stage) === selectedStage &&
                             s.name.trim() === candidateName &&
                             s.group === selectedGroup &&
@@ -2791,6 +3255,7 @@
             let selGroup = document.getElementById('exportGroup').value;
             let selStudy = document.getElementById('exportStudy').value;
             let selSubject = document.getElementById('exportSubjectFilter').value;
+            let selStudentType = document.getElementById('filterStudentTypeAtt') ? document.getElementById('filterStudentTypeAtt').value : 'ALL';
             let searchQuery = document.getElementById('searchStudentName') ? document.getElementById('searchStudentName').value.trim().toLowerCase() : '';
             let onlyAbsentChecked = document.getElementById('filterOnlyAbsentInPeriod') ? document.getElementById('filterOnlyAbsentInPeriod').checked : false;
             let timeFilter = getActiveTimeFilter();
@@ -2804,14 +3269,20 @@
             let idx = 1;
 
             db.students.forEach(s => {
+                let isCo = isStudentCrossOver(s);
+                if(selStudentType === 'REGULAR' && isCo) return;
+                if(selStudentType === 'CROSSOVER' && !isCo) return;
+
                 if(!matchesStage(s.stage, selStage)) return;
                 if(!matchesGroup(s.group, selGroup)) return;
                 if(!matchesStudy(s.study, selStudy)) return;
                 if(searchQuery && !(s.name && s.name.toLowerCase().includes(searchQuery))) return;
+                if(selSubject !== 'ALL' && !studentHasSubject(s, selSubject)) return;
 
                 let row = {
                     "ت": idx,
-                    "اسم الطالب": s.name,
+                    "اسم الطالب": isCo ? `${s.name} (عبور)` : s.name,
+                    "الصفة": isCo ? "طالب عبور" : "نظامي",
                     "المرحلة": normalizeStage(s.stage),
                     "الشعبة": s.group,
                     "الدراسة": s.study || 'صباحي'
@@ -2819,6 +3290,12 @@
 
                 let hasAnyAbsence = false;
                 subjectsList.forEach(sub => {
+                    if (isCo && !studentHasSubject(s, sub)) {
+                        row[`${sub} (ساعات الغياب)`] = "—";
+                        row[`${sub} (النسبة %)`] = "—";
+                        row[`${sub} (العقوبة)`] = "غير مشمول";
+                        return;
+                    }
                     let res = calculatePenaltyForSubject(s, sub, timeFilter.startDate, timeFilter.endDate, timeFilter.week);
                     row[`${sub} (ساعات الغياب)`] = res.absenceHours;
                     row[`${sub} (النسبة %)`] = `${res.percentage}%`;
@@ -2846,7 +3323,8 @@
             const st = db.students.find(s => String(s.id) === String(studentId));
             if(!st) return;
             activeStudentId = st.id;
-            document.getElementById('modalStudentTitle').innerText = `سجل غيابات: ${st.name} (${normalizeStage(st.stage)} - شعبة ${st.group} - ${st.study || 'صباحي'})`;
+            const coNote = isStudentCrossOver(st) ? ` | 🔄 عبور (${normalizeArray(st.crossOverSubjects).join(' ، ')})` : '';
+            document.getElementById('modalStudentTitle').innerText = `سجل غيابات: ${st.name} (${normalizeStage(st.stage)} - شعبة ${st.group} - ${st.study || 'صباحي'}${coNote})`;
 
             const grid = document.getElementById('modalCalendarGrid');
             const logs = st.attendanceLog || [];
