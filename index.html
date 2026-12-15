@@ -602,14 +602,14 @@
                 </div>
             </div>
 
-            <!-- ⭐ TAB: ABSENCE EVALUATION (تقييم الغيابات من 5 درجات) -->
+            <!-- ⭐ TAB: ABSENCE EVALUATION (تقييم الغيابات من 5 درجات - مستقل بعدد المحاضرات واختيار متعدد للمواد) -->
             <div id="tabEval" class="space-y-4 hidden text-xs">
                 <div class="bg-amber-50 p-4 rounded-xl border-2 border-amber-300 space-y-3 no-print">
                     <div class="flex flex-wrap justify-between items-center gap-2 border-b border-amber-200 pb-2">
                         <div>
-                            <h3 class="font-extrabold text-amber-950 text-sm">⭐ تقييم الغيابات الفصلي (من أصل 5 درجات لكل مادة — مفصول حسب المرحلة)</h3>
-                            <p class="text-[11px] text-amber-900 font-bold mt-0.5">
-                                قاعدة الاحتساب: الدرجة الكاملة <span class="bg-emerald-700 text-white px-1.5 py-0.2 rounded">5.0</span> لمن ليس لديه غياب، ويُخصم <span class="bg-red-700 text-white px-1.5 py-0.2 rounded">1.0 درجة (نصف درجة لكل ساعة)</span> عن كل <span class="underline">ساعتين غياب (محاضرة واحدة)</span> في المادة الواحدة (الحد الأدنى 0).
+                            <h3 class="font-extrabold text-amber-950 text-sm">⭐ تقييم الغيابات الفصلي (من أصل 5 درجات لكل مادة — حسب عدد المحاضرات)</h3>
+                            <p class="text-[11px] text-amber-900 font-bold mt-0.5" id="evalDynamicRuleSummary">
+                                قاعدة الاحتساب (مستقلة بهذا التبويب فقط): الدرجة الكاملة <span class="bg-emerald-700 text-white px-1.5 py-0.2 rounded">5</span> لمن ليس لديه غياب، ويُخصم <span class="bg-red-700 text-white px-1.5 py-0.2 rounded">1 درجة</span> عن كل <span class="underline">محاضرة غياب واحدة</span> (سواء كانت المحاضرة ساعتين أو 4 ساعات، ولا يُحتسب المجاز).
                             </p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -630,14 +630,14 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-7 gap-3">
                         <div>
                             <label class="block font-bold mb-1 text-slate-800">🔍 البحث باسم الطالب:</label>
                             <input type="text" id="evalSearchName" oninput="renderEvaluationTab()" placeholder="اكتب اسم الطالب..." class="w-full p-2 border rounded-lg bg-white font-bold text-emerald-950">
                         </div>
                         <div>
                             <label class="block font-bold mb-1 text-emerald-950">🎓 المرحلة الدراسية:</label>
-                            <select id="evalFilterStage" onchange="updateEvalSubjectDropdown(); renderEvaluationTab();" class="w-full p-2 border-2 border-emerald-600 rounded-lg bg-white font-extrabold text-emerald-950">
+                            <select id="evalFilterStage" onchange="updateEvalSubjectDropdown(true); renderEvaluationTab();" class="w-full p-2 border-2 border-emerald-600 rounded-lg bg-white font-extrabold text-emerald-950">
                                 <option value="المرحلة الأولى" selected>المرحلة الأولى فقط</option>
                                 <option value="المرحلة الثانية">المرحلة الثانية فقط</option>
                                 <option value="ALL">المرحلتين (جدول منفصل لكل مرحلة)</option>
@@ -669,11 +669,44 @@
                                 </optgroup>
                             </select>
                         </div>
+
+                        <!-- ✅ اختيار متعدد للمواد الدراسية بعلامة صح (Checkboxes) -->
+                        <div class="relative" id="evalMultiSubjectWrapper">
+                            <label class="block font-bold mb-1 text-emerald-950">📚 المواد الدراسية (اختيار متعدد ✓):</label>
+                            <button type="button" onclick="toggleEvalSubjectPicker()" id="evalSubjectPickerBtn" class="w-full p-2 border-2 border-emerald-600 rounded-lg bg-white font-extrabold text-emerald-950 flex justify-between items-center text-right shadow-sm">
+                                <span id="evalSubjectPickerLabel" class="truncate">كافة مواد المرحلة (الكل ✓)</span>
+                                <i class="fa-solid fa-chevron-down text-[10px] text-emerald-800 mr-1.5 shrink-0"></i>
+                            </button>
+
+                            <div id="evalSubjectPickerDropdown" class="hidden absolute right-0 mt-1 w-72 bg-white border-2 border-emerald-700 rounded-xl shadow-2xl z-40 p-2.5 space-y-2">
+                                <div class="flex items-center justify-between gap-1.5 border-b border-slate-200 pb-2">
+                                    <button type="button" onclick="setAllEvalSubjectsChecked(true)" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white py-1 px-2 rounded-lg font-extrabold text-[10.5px] shadow-sm">
+                                        ✓ تحديد الكل
+                                    </button>
+                                    <button type="button" onclick="setAllEvalSubjectsChecked(false)" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-1 px-2 rounded-lg font-extrabold text-[10.5px]">
+                                        ✕ إلغاء الكل
+                                    </button>
+                                </div>
+                                <div id="evalSubjectCheckboxesList" class="max-h-56 overflow-y-auto space-y-1 pr-0.5"></div>
+                                <div class="border-t border-slate-200 pt-1.5 flex justify-end">
+                                    <button type="button" onclick="toggleEvalSubjectPicker(false)" class="bg-amber-400 hover:bg-amber-500 text-slate-950 px-3 py-1 rounded-lg font-extrabold text-[10.5px]">
+                                        تم ✓
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div>
-                            <label class="block font-bold mb-1 text-slate-800">المادة الدراسية:</label>
-                            <select id="evalFilterSubject" onchange="renderEvaluationTab()" class="w-full p-2 border rounded-lg bg-white font-bold text-emerald-950">
-                                <option value="ALL">كافة مواد المرحلة المختارة</option>
-                            </select>
+                            <label class="block font-bold mb-1 text-red-900">⚖️ خصم المحاضرة الواحدة:</label>
+                            <div class="flex items-center gap-1">
+                                <input type="number" id="evalDeductionPerLecture" min="0" max="5" step="0.25" value="1" oninput="renderEvaluationTab()" onchange="renderEvaluationTab()" title="حدد مقدار الخصم عن كل محاضرة غياب واحدة (مثلاً: 0.5 نصف درجة، 1 درجة، 2 درجتان)" class="w-full p-2 border-2 border-amber-500 rounded-lg bg-white font-extrabold text-center text-red-800">
+                            </div>
+                            <div class="flex justify-between gap-1 mt-1">
+                                <button type="button" onclick="setEvalDeductionPreset(0.5)" class="flex-1 bg-white hover:bg-amber-200 border border-amber-300 rounded text-[10px] font-extrabold py-0.5 text-amber-950">0.5</button>
+                                <button type="button" onclick="setEvalDeductionPreset(1)" class="flex-1 bg-white hover:bg-amber-200 border border-amber-300 rounded text-[10px] font-extrabold py-0.5 text-amber-950">1</button>
+                                <button type="button" onclick="setEvalDeductionPreset(1.5)" class="flex-1 bg-white hover:bg-amber-200 border border-amber-300 rounded text-[10px] font-extrabold py-0.5 text-amber-950">1.5</button>
+                                <button type="button" onclick="setEvalDeductionPreset(2)" class="flex-1 bg-white hover:bg-amber-200 border border-amber-300 rounded text-[10px] font-extrabold py-0.5 text-amber-950">2</button>
+                            </div>
                         </div>
                         <div>
                             <label class="block font-bold mb-1 text-slate-800">فرز حسب الدرجة:</label>
@@ -684,6 +717,12 @@
                                 <option value="ZERO">الحاصلون على صفر (0 / 5)</option>
                             </select>
                         </div>
+                    </div>
+
+                    <!-- 📝 حقل ملاحظة مخصصة تظهر في تذييل الكشف المطبوع -->
+                    <div class="bg-white/90 p-2.5 rounded-xl border border-amber-300 flex flex-wrap items-center gap-2">
+                        <label for="evalCustomNoteInput" class="font-extrabold text-amber-950 text-[11px] shrink-0">📝 ملاحظة إضافية في الكشف (تظهر عند الطباعة):</label>
+                        <input type="text" id="evalCustomNoteInput" oninput="renderEvaluationTab()" placeholder="اختياري: اكتب مثلاً (مادة ... تقييمها مباشر من أستاذ المادة، أو أي ملاحظة تود إظهارها في أسفل الكشف)..." class="flex-1 min-w-[240px] p-1.5 border border-slate-300 rounded-lg bg-white font-bold text-slate-900 text-xs">
                     </div>
                 </div>
 
@@ -853,15 +892,15 @@
                 
                 <div class="bg-white p-4 rounded-xl border space-y-3">
                     <div class="flex justify-between items-center border-b pb-2">
-                        <h3 class="font-bold text-slate-800">🔍 تدقيق، نقل وإدارة أسماء الطلاب (لكل مرحلة بشكل مستقل):</h3>
+                        <h3 class="font-bold text-slate-800">🔍 تدقيق، تعديل الأسماء، نقل وإدارة الطلاب (لكل مرحلة بشكل مستقل):</h3>
                         <div class="flex gap-2">
                             <button onclick="switchStageAudit('المرحلة الأولى')" id="btnStage1" class="px-3 py-1 bg-emerald-800 text-white rounded font-bold">المرحلة الأولى</button>
                             <button onclick="switchStageAudit('المرحلة الثانية')" id="btnStage2" class="px-3 py-1 bg-slate-200 text-slate-700 rounded font-bold">المرحلة الثانية</button>
                         </div>
                     </div>
                     <div id="auditButtonsContainer" class="space-y-2 pt-1"></div>
-                    <div id="groupPreviewArea" class="mt-3 border rounded-xl p-3 bg-slate-50 min-h-[140px] max-h-[350px] overflow-y-auto">
-                        <p class="text-slate-400 text-center py-4">اختر الشعبة والدراسة للتدقيق والإدارة.</p>
+                    <div id="groupPreviewArea" class="mt-3 border rounded-xl p-3 bg-slate-50 min-h-[140px] max-h-[380px] overflow-y-auto">
+                        <p class="text-slate-400 text-center py-4">اختر الشعبة والدراسة للتدقيق وتعديل الأسماء والإدارة.</p>
                     </div>
                 </div>
             </div>
@@ -1312,6 +1351,13 @@
                 <h3 id="modalStudentTitle" class="font-bold text-emerald-900 text-sm">سجل الغيابات وتعديل الحالة</h3>
                 <button onclick="closeModal()" class="bg-red-100 text-red-700 px-2.5 py-1 rounded-lg font-bold text-xs">إغلاق ✖</button>
             </div>
+
+            <!-- ✏️ تعديل اسم الطالب مباشرة مع الحفاظ على جميع بياناته -->
+            <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 flex flex-wrap items-center gap-2 text-xs">
+                <label for="modalEditStudentNameInput" class="font-extrabold text-emerald-950 shrink-0">✏️ تصحيح اسم الطالب:</label>
+                <input type="text" id="modalEditStudentNameInput" onkeypress="if(event.key === 'Enter') saveModalStudentName()" class="flex-1 min-w-[200px] p-1.5 border border-emerald-400 rounded-lg bg-white font-bold text-slate-900">
+                <button onclick="saveModalStudentName()" class="bg-emerald-800 hover:bg-emerald-900 text-white px-3.5 py-1.5 rounded-lg font-extrabold shadow">💾 حفظ الاسم المعدل</button>
+            </div>
             
             <div id="modalCalendarGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
         </div>
@@ -1328,9 +1374,22 @@
         let currentLoggedUser = null;
         let isInitialLoadDone = false;
         let isSavingNow = false;
+        let evalSelectedSubjects = [];
+        let evalSubjectsInitialized = false;
+        let currentPreviewGroup = null;
+        let currentPreviewStudy = null;
 
         function sanitizeForFirebase(obj) {
             return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined ? null : v)));
+        }
+
+        function escapeHtmlAttr(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
         }
 
         function toggleAdminPassVisibility() {
@@ -1358,6 +1417,14 @@
             };
             setTimeout(hideSplash, 1500);
             window._hideSplash = hideSplash;
+        });
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('evalMultiSubjectWrapper');
+            const dropdown = document.getElementById('evalSubjectPickerDropdown');
+            if (wrapper && dropdown && !wrapper.contains(e.target)) {
+                dropdown.classList.add('hidden');
+            }
         });
 
         const firebaseConfig = { databaseURL: "https://atu-attendance-default-rtdb.firebaseio.com" };
@@ -1885,7 +1952,7 @@
             updateTeachersDropdown();
             updateTemplatesDropdown();
             updateSubjectFilterDropdown();
-            updateEvalSubjectDropdown();
+            updateEvalSubjectDropdown(!evalSubjectsInitialized);
             renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage')?.value || 'المرحلة الأولى');
             renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage')?.value || 'المرحلة الأولى');
             renderCrossOverTable();
@@ -1894,6 +1961,9 @@
             renderHolidaysTable();
             renderSubjectConfigsTable();
             renderAuditButtons(currentAuditStage);
+            if (currentPreviewGroup && currentPreviewStudy) {
+                previewGroupStudents(currentPreviewGroup, currentPreviewStudy);
+            }
             generateAdminMemo();
             if (currentLoggedRole === 'OWNER') renderAdminsTable();
             if (activeStudentId && !document.getElementById('studentModal').classList.contains('hidden')) {
@@ -2026,11 +2096,16 @@
             }
 
             if (t === 'eval') {
-                updateEvalSubjectDropdown();
+                updateEvalSubjectDropdown(!evalSubjectsInitialized);
                 renderEvaluationTab();
             }
             if (t === 'memo') generateAdminMemo();
-            if (t === 'grp') renderAuditButtons(currentAuditStage);
+            if (t === 'grp') {
+                renderAuditButtons(currentAuditStage);
+                if (currentPreviewGroup && currentPreviewStudy) {
+                    previewGroupStudents(currentPreviewGroup, currentPreviewStudy);
+                }
+            }
             if (t === 'crossOver') {
                 renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
                 renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
@@ -2220,45 +2295,133 @@
             return { absenceHours, percentage: Math.round(percentage * 10) / 10, penalty };
         }
 
-        function calculateEvaluationScoreForSubject(student, subjectName) {
-            const res = calculatePenaltyForSubject(student, subjectName);
-            const absenceHours = res.absenceHours || 0;
-            const deduction = absenceHours * 0.5;
-            const score = Math.max(0, 5 - deduction);
+        // ⭐ منطق مستقل تماماً لتبويب تقييم الغيابات (من 5): يحتسب عدد المحاضرات الغائبة + اختيار متعدد للمواد
+        function getEvalDeductionRate() {
+            const input = document.getElementById('evalDeductionPerLecture');
+            if (!input) return 1;
+            const val = parseFloat(input.value);
+            return (!isNaN(val) && val >= 0) ? val : 1;
+        }
+
+        function setEvalDeductionPreset(val) {
+            const input = document.getElementById('evalDeductionPerLecture');
+            if (input) {
+                input.value = val;
+                renderEvaluationTab();
+            }
+        }
+
+        function formatArabicLectureCountLabel(count) {
+            if (count === 1) return "1 محاضرة";
+            if (count === 2) return "2 محاضرة";
+            if (count >= 3 && count <= 10) return `${count} محاضرات`;
+            return `${count} محاضرة`;
+        }
+
+        function calculateEvaluationScoreForSubject(student, subjectName, deductionPerLecture = null) {
+            const rate = deductionPerLecture !== null ? deductionPerLecture : getEvalDeductionRate();
+            const logs = normalizeArray(student.attendanceLog);
+            const absentLecturesCount = logs.filter(l =>
+                l && l.status === 'ABSENT' && checkSubjectMatch(l.subject, subjectName)
+            ).length;
+
+            const deduction = Math.round((absentLecturesCount * rate) * 100) / 100;
+            const score = Math.max(0, Math.round((5 - deduction) * 100) / 100);
             return {
-                absenceHours,
+                absentLecturesCount,
                 deduction,
                 score
             };
         }
 
-        function updateEvalSubjectDropdown() {
-            const select = document.getElementById('evalFilterSubject');
-            if (!select) return;
+        function toggleEvalSubjectPicker(forceState = null) {
+            const dropdown = document.getElementById('evalSubjectPickerDropdown');
+            if (!dropdown) return;
+            if (forceState === true) dropdown.classList.remove('hidden');
+            else if (forceState === false) dropdown.classList.add('hidden');
+            else dropdown.classList.toggle('hidden');
+        }
+
+        function updateEvalSubjectPickerButtonLabel(allAvailableSubjects) {
+            const labelEl = document.getElementById('evalSubjectPickerLabel');
+            if (!labelEl) return;
+            if (allAvailableSubjects.length === 0) {
+                labelEl.innerText = "لا توجد مواد محددة";
+                return;
+            }
+            const checkedCount = allAvailableSubjects.filter(s => evalSelectedSubjects.includes(s)).length;
+            if (checkedCount === allAvailableSubjects.length) {
+                labelEl.innerText = `جميع المواد (${checkedCount} مادة ✓)`;
+            } else if (checkedCount === 0) {
+                labelEl.innerText = "⚠️ لم يتم اختيار أي مادة (0)";
+            } else if (checkedCount <= 2) {
+                const chosenNames = allAvailableSubjects.filter(s => evalSelectedSubjects.includes(s));
+                labelEl.innerText = chosenNames.join(' ، ');
+            } else {
+                labelEl.innerText = `تم اختيار (${checkedCount} من ${allAvailableSubjects.length} مواد ✓)`;
+            }
+        }
+
+        function onEvalSubjectCheckboxChange() {
+            const listContainer = document.getElementById('evalSubjectCheckboxesList');
+            if (!listContainer) return;
+            evalSelectedSubjects = Array.from(listContainer.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+            const selStage = document.getElementById('evalFilterStage')?.value || 'المرحلة الأولى';
+            const allAvailableSubjects = getDefinedSubjectsList(selStage);
+            updateEvalSubjectPickerButtonLabel(allAvailableSubjects);
+            renderEvaluationTab();
+        }
+
+        function setAllEvalSubjectsChecked(checkAll) {
+            const selStage = document.getElementById('evalFilterStage')?.value || 'المرحلة الأولى';
+            const allAvailableSubjects = getDefinedSubjectsList(selStage);
+            evalSelectedSubjects = checkAll ? [...allAvailableSubjects] : [];
+            evalSubjectsInitialized = true;
+            updateEvalSubjectDropdown(false);
+            renderEvaluationTab();
+        }
+
+        function updateEvalSubjectDropdown(resetToAll = false) {
+            const listContainer = document.getElementById('evalSubjectCheckboxesList');
+            if (!listContainer) return;
             const selStage = document.getElementById('evalFilterStage') ? document.getElementById('evalFilterStage').value : 'المرحلة الأولى';
-            const prevVal = select.value;
             const subjects = getDefinedSubjectsList(selStage);
-            let html = `<option value="ALL">${selStage === 'ALL' ? 'كافة مواد المرحلتين' : `كافة مواد (${selStage})`}</option>`;
-            subjects.forEach(sub => {
-                html += `<option value="${sub}">${sub}</option>`;
-            });
-            select.innerHTML = html;
-            if (prevVal && (prevVal === 'ALL' || subjects.includes(prevVal))) select.value = prevVal;
+
+            if (resetToAll || !evalSubjectsInitialized) {
+                evalSelectedSubjects = [...subjects];
+                if (subjects.length > 0) evalSubjectsInitialized = true;
+            } else {
+                evalSelectedSubjects = evalSelectedSubjects.filter(sel => subjects.includes(sel));
+            }
+
+            if (subjects.length === 0) {
+                listContainer.innerHTML = `<p class="text-slate-400 text-center py-2 text-[11px]">لا توجد مواد مسجلة لهذه المرحلة.</p>`;
+            } else {
+                listContainer.innerHTML = subjects.map(sub => {
+                    const isChecked = evalSelectedSubjects.includes(sub) ? 'checked' : '';
+                    return `
+                        <label class="flex items-center gap-2 p-1.5 rounded-lg border border-slate-200 hover:bg-emerald-50 cursor-pointer font-bold text-slate-900 text-[11px]">
+                            <input type="checkbox" value="${escapeHtmlAttr(sub)}" ${isChecked} onchange="onEvalSubjectCheckboxChange()" class="w-4 h-4 accent-emerald-800 shrink-0">
+                            <span class="leading-tight">${sub}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+
+            updateEvalSubjectPickerButtonLabel(subjects);
         }
 
         function getStageEvaluationData(stageName) {
             const targetStage = normalizeStage(stageName);
             const selStudy = document.getElementById('evalFilterStudy')?.value || 'ALL';
             const selGroup = document.getElementById('evalFilterGroup')?.value || 'ALL';
-            const selSubject = document.getElementById('evalFilterSubject')?.value || 'ALL';
             const selStudentType = document.getElementById('evalStudentType')?.value || 'ALL';
             const selScoreMode = document.getElementById('evalFilterScoreMode')?.value || 'ALL';
             const searchQ = (document.getElementById('evalSearchName')?.value || '').trim().toLowerCase();
+            const deductionRate = getEvalDeductionRate();
 
-            let subjects = getDefinedSubjectsList(targetStage);
-            if (selSubject !== 'ALL') {
-                subjects = subjects.filter(sub => checkSubjectMatch(sub, selSubject));
-            }
+            const allStageSubjects = getDefinedSubjectsList(targetStage);
+            const subjects = allStageSubjects.filter(sub => evalSelectedSubjects.includes(sub));
 
             const rows = [];
             (db.students || []).forEach(st => {
@@ -2271,7 +2434,6 @@
                 if (!matchesStudy(st.study, selStudy)) return;
                 if (!matchesGroup(st.group, selGroup)) return;
                 if (searchQ && !(st.name && st.name.toLowerCase().includes(searchQ))) return;
-                if (selSubject !== 'ALL' && !studentHasSubject(st, selSubject)) return;
 
                 const subjectScores = {};
                 let hasFull5All = true;
@@ -2284,7 +2446,7 @@
                         subjectScores[sub] = null;
                         return;
                     }
-                    const evalRes = calculateEvaluationScoreForSubject(st, sub);
+                    const evalRes = calculateEvaluationScoreForSubject(st, sub, deductionRate);
                     subjectScores[sub] = evalRes;
                     applicableCount++;
                     if (evalRes.score < 5) {
@@ -2308,15 +2470,16 @@
                 });
             });
 
-            return { stageName: targetStage, subjects, rows, selStudy, selGroup };
+            return { stageName: targetStage, subjects, rows, selStudy, selGroup, deductionRate };
         }
 
         function buildOfficialEvaluationSheetHtml(stageData, isSecondSection = false) {
-            const { stageName, subjects, rows, selStudy, selGroup } = stageData;
+            const { stageName, subjects, rows, selStudy, selGroup, deductionRate } = stageData;
             const todayFormatted = new Date().toLocaleDateString('en-GB');
             const studyLabel = selStudy === 'ALL' ? 'الصباحية والمسائية' : (selStudy === 'صباحي' ? 'الصباحية' : 'المسائية');
             const groupLabel = selGroup === 'ALL' ? 'كافة الشعب' : `شعبة ${selGroup}`;
             const stageShort = stageName.replace('المرحلة ', '');
+            const customNote = (document.getElementById('evalCustomNoteInput')?.value || '').trim();
 
             const headerRowHtml = `
                 <tr class="bg-slate-100 font-extrabold text-slate-950">
@@ -2330,20 +2493,22 @@
                 <tr class="bg-amber-50/90 font-extrabold text-amber-950">
                     ${subjects.length > 0
                         ? subjects.map(sub => `<th class="min-w-[85px] leading-tight py-1.5">${sub}<div class="text-[8px] font-bold text-slate-600">(من 5)</div></th>`).join('')
-                        : `<th class="py-2 text-red-700">لم تُحدد مواد لهذه المرحلة في تبويب (ساعات المادة بالكورس والنسب)</th>`
+                        : `<th class="py-2 text-red-700">يرجى تأشير مادة واحدة على الأقل من قائمة (المواد الدراسية) أعلاه</th>`
                     }
                 </tr>
             `;
 
             let bodyRowsHtml = '';
-            if (rows.length === 0) {
-                bodyRowsHtml = `<tr><td colspan="${Math.max(1, subjects.length) + 3}" class="p-4 text-center text-slate-400 font-bold">لا يوجد طلبة مسجلون في (${stageName}) ضمن خيارات الفرز المحددة.</td></tr>`;
+            if (subjects.length === 0) {
+                bodyRowsHtml = `<tr><td colspan="4" class="p-4 text-center text-red-700 font-bold">لم يتم اختيار أي مادة دراسية للعرض في الجدول. اضغط على (المواد الدراسية) واختر المواد المطلوبة.</td></tr>`;
+            } else if (rows.length === 0) {
+                bodyRowsHtml = `<tr><td colspan="${subjects.length + 3}" class="p-4 text-center text-slate-400 font-bold">لا يوجد طلبة مسجلون في (${stageName}) ضمن خيارات الفرز المحددة.</td></tr>`;
             } else {
                 bodyRowsHtml = rows.map((item, idx) => {
                     const st = item.student;
                     const coBadge = item.isCo ? ` <span class="text-[8.5px] text-purple-900 font-extrabold">(عبور)</span>` : '';
 
-                    const subCells = subjects.length > 0 ? subjects.map(sub => {
+                    const subCells = subjects.map(sub => {
                         const data = item.subjectScores[sub];
                         if (data === null) {
                             return `<td class="bg-slate-50 text-slate-400 font-bold">—</td>`;
@@ -2353,8 +2518,8 @@
                         else if (data.score < 3) cellBg = "bg-orange-100 text-orange-950 font-extrabold";
                         else if (data.score < 5) cellBg = "bg-amber-100 text-amber-950 font-bold";
 
-                        const subNote = data.absenceHours > 0
-                            ? `<div class="text-[7.5px] text-red-700 font-semibold leading-none mt-0.5">(${data.absenceHours}س)</div>`
+                        const subNote = data.absentLecturesCount > 0
+                            ? `<div class="text-[7.5px] text-red-700 font-bold leading-none mt-0.5">(${formatArabicLectureCountLabel(data.absentLecturesCount)})</div>`
                             : ``;
 
                         return `
@@ -2363,7 +2528,7 @@
                                 ${subNote}
                             </td>
                         `;
-                    }).join('') : `<td class="text-slate-400">—</td>`;
+                    }).join('');
 
                     return `
                         <tr class="hover:bg-slate-50">
@@ -2404,7 +2569,7 @@
                         <div class="text-left space-y-1 text-[11px] font-bold pl-2" contenteditable="true">
                             <div class="flex justify-end items-center gap-1"><span>التاريخ:</span> <span class="w-24 px-1 border-b border-dashed border-slate-800 text-left font-mono">${todayFormatted}</span></div>
                             <div class="flex justify-end items-center gap-1"><span>الدرجة:</span> <span class="w-24 px-1 border-b border-dashed border-slate-800 text-center">من 5 درجات</span></div>
-                            <div class="text-[9px] text-slate-500 text-left pt-0.5">يُخصم درجة واحدة عن كل ساعتين غياب</div>
+                            <div class="text-[9px] text-slate-500 text-left pt-0.5">يُخصم (${deductionRate}) درجة عن كل محاضرة غياب</div>
                         </div>
                     </div>
 
@@ -2416,12 +2581,13 @@
                         </table>
                     </div>
 
-                    <!-- ذيل التوقيع الرسمي -->
-                    <div class="fixed-signature-box flex justify-between items-end pt-3 w-full">
-                        <div class="text-[9.5px] text-slate-500 font-bold" contenteditable="true">
-                            * الدرجة النهائية (5) للطالب المنتظم بدون غياب، ويُخصم درجة واحدة (1.0) عن كل ساعتين غياب (نصف درجة لكل ساعة) في المادة.
+                    <!-- ذيل التوقيع الرسمي والملاحظات -->
+                    <div class="fixed-signature-box flex justify-between items-end pt-3 w-full gap-4">
+                        <div class="text-[9.5px] text-slate-600 font-bold space-y-1" contenteditable="true">
+                            <div>- الدرجة النهائية (5) للطالب المنتظم بدون غياب، ويُخصم (${deductionRate}) درجة عن كل محاضرة غياب فعلية في المادة (لا يشمل المجاز).</div>
+                            ${customNote ? `<div class="text-slate-900 font-extrabold">• ملاحظة: ${customNote}</div>` : ''}
                         </div>
-                        <div class="text-center font-bold text-xs space-y-0.5 min-w-[210px] border-t border-dotted border-slate-500 pt-1.5" contenteditable="true">
+                        <div class="text-center font-bold text-xs space-y-0.5 min-w-[210px] border-t border-dotted border-slate-500 pt-1.5 shrink-0" contenteditable="true">
                             <div class="font-extrabold text-slate-900">أ.م.د. محمد ناجح نعمة</div>
                             <div class="text-slate-700 font-bold">رئيس قسم تقنيات التجميل والليزر</div>
                         </div>
@@ -2433,6 +2599,12 @@
         function renderEvaluationTab() {
             const container = document.getElementById('evalStagesContainer');
             if (!container) return;
+
+            const deductionRate = getEvalDeductionRate();
+            const summaryEl = document.getElementById('evalDynamicRuleSummary');
+            if (summaryEl) {
+                summaryEl.innerHTML = `قاعدة الاحتساب (مستقلة بهذا التبويب فقط): الدرجة الكاملة <span class="bg-emerald-700 text-white px-1.5 py-0.2 rounded">5</span> لمن ليس لديه غياب، ويُخصم <span class="bg-red-700 text-white px-1.5 py-0.2 rounded">${deductionRate} درجة</span> عن كل <span class="underline">محاضرة غياب واحدة</span> (سواء كانت المحاضرة ساعتين أو 4 ساعات، ولا يُحتسب المجاز).`;
+            }
 
             const selStage = document.getElementById('evalFilterStage')?.value || 'المرحلة الأولى';
 
@@ -2456,7 +2628,7 @@
 
             stagesToExport.forEach(stg => {
                 const { subjects, rows } = getStageEvaluationData(stg);
-                if (rows.length === 0) return;
+                if (rows.length === 0 || subjects.length === 0) return;
 
                 const excelData = rows.map((item, idx) => {
                     const st = item.student;
@@ -2473,10 +2645,10 @@
                         const data = item.subjectScores[sub];
                         if (data === null) {
                             rowObj[`${sub} (الدرجة من 5)`] = "غير مشمول";
-                            rowObj[`${sub} (ساعات الغياب)`] = "—";
+                            rowObj[`${sub} (عدد محاضرات الغياب)`] = "—";
                         } else {
                             rowObj[`${sub} (الدرجة من 5)`] = data.score;
-                            rowObj[`${sub} (ساعات الغياب)`] = data.absenceHours;
+                            rowObj[`${sub} (عدد محاضرات الغياب)`] = data.absentLecturesCount > 0 ? formatArabicLectureCountLabel(data.absentLecturesCount) : "0";
                         }
                     });
 
@@ -2489,7 +2661,7 @@
             });
 
             if (totalExported === 0) {
-                alert('لا توجد بيانات مطابقة لتصديرها.');
+                alert('لا توجد بيانات مطابقة لتصديرها (تأكد من تأشير مادة واحدة على الأقل).');
                 return;
             }
 
@@ -2647,7 +2819,7 @@
                 const isChecked = selectedSubjects.some(s => checkSubjectMatch(s, sub)) ? 'checked' : '';
                 return `
                     <label class="flex items-center gap-2 bg-white p-1.5 rounded border border-purple-200 cursor-pointer hover:bg-purple-100/60 font-bold text-slate-800 text-[11px]">
-                        <input type="checkbox" value="${sub}" ${isChecked} class="w-4 h-4 accent-purple-800">
+                        <input type="checkbox" value="${escapeHtmlAttr(sub)}" ${isChecked} class="w-4 h-4 accent-purple-800">
                         <span>${sub}</span>
                     </label>
                 `;
@@ -2713,6 +2885,9 @@
             resetCrossOverForm();
             renderCrossOverTable();
             renderAuditButtons(currentAuditStage);
+            if (currentPreviewGroup && currentPreviewStudy) {
+                previewGroupStudents(currentPreviewGroup, currentPreviewStudy);
+            }
             renderUI();
             renderEvaluationTab();
             generateAdminMemo();
@@ -3244,7 +3419,7 @@
             saveToCloud('teachers');
             resetLectureForm();
             updateSubjectFilterDropdown();
-            updateEvalSubjectDropdown();
+            updateEvalSubjectDropdown(false);
             renderEvaluationTab();
             renderUI();
         }
@@ -3458,7 +3633,7 @@
             saveToCloud('subjectConfigs');
             renderSubjectConfigsTable();
             updateSubjectFilterDropdown();
-            updateEvalSubjectDropdown();
+            updateEvalSubjectDropdown(true);
             renderEvaluationTab();
             renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
             renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
@@ -3473,7 +3648,7 @@
                 saveToCloud('subjectConfigs');
                 renderSubjectConfigsTable();
                 updateSubjectFilterDropdown();
-                updateEvalSubjectDropdown();
+                updateEvalSubjectDropdown(false);
                 renderEvaluationTab();
                 renderCrossOverSubjectCheckboxes('coSubjectsCheckboxes', document.getElementById('coStudentStage').value);
                 renderCrossOverSubjectCheckboxes('coExSubjectsCheckboxes', document.getElementById('coExStage').value);
@@ -3545,10 +3720,12 @@
 
         function switchStageAudit(stageName) {
             currentAuditStage = stageName;
+            currentPreviewGroup = null;
+            currentPreviewStudy = null;
             document.getElementById('btnStage1').className = stageName === 'المرحلة الأولى' ? "px-3 py-1 bg-emerald-800 text-white rounded font-bold" : "px-3 py-1 bg-slate-200 text-slate-700 rounded font-bold";
             document.getElementById('btnStage2').className = stageName === 'المرحلة الثانية' ? "px-3 py-1 bg-emerald-800 text-white rounded font-bold" : "px-3 py-1 bg-slate-200 text-slate-700 rounded font-bold";
             renderAuditButtons(stageName);
-            document.getElementById('groupPreviewArea').innerHTML = `<p class="text-slate-400 text-center py-4">اختر الشعبة والدراسة لعرض طلاب (${stageName}) وإدارتهم.</p>`;
+            document.getElementById('groupPreviewArea').innerHTML = `<p class="text-slate-400 text-center py-4">اختر الشعبة والدراسة لعرض طلاب (${stageName}) وتعديل أسمائهم وإدارتهم.</p>`;
         }
 
         function renderAuditButtons(stage) {
@@ -3563,12 +3740,15 @@
                         (s.study || 'صباحي') === studyType
                     ).length;
 
+                    let isSelected = (currentPreviewGroup === g && currentPreviewStudy === studyType);
+                    let activeRing = isSelected ? 'border-emerald-800 bg-emerald-100 ring-2 ring-emerald-500/40' : 'bg-white border-slate-300 hover:border-emerald-700 hover:bg-emerald-50';
+
                     let badge = count > 0
                         ? `<span class="bg-emerald-700 text-white px-1.5 py-0.5 rounded-full text-[10px] mr-1">${count}</span>`
                         : `<span class="bg-slate-200 text-slate-500 px-1.5 py-0.5 rounded-full text-[10px] mr-1">0</span>`;
 
                     return `
-                        <button onclick="previewGroupStudents('${g}', '${studyType}')" class="bg-white border border-slate-300 hover:border-emerald-700 hover:bg-emerald-50 text-slate-800 px-2.5 py-1.5 rounded-lg font-bold shadow-sm transition flex items-center justify-center">
+                        <button onclick="previewGroupStudents('${g}', '${studyType}')" class="border ${activeRing} text-slate-800 px-2.5 py-1.5 rounded-lg font-bold shadow-sm transition flex items-center justify-center">
                             <span>شعبة ${g}</span>${badge}
                         </button>
                     `;
@@ -3586,6 +3766,10 @@
         }
 
         function previewGroupStudents(groupName, studyType) {
+            currentPreviewGroup = groupName;
+            currentPreviewStudy = studyType;
+            renderAuditButtons(currentAuditStage);
+
             const area = document.getElementById('groupPreviewArea');
             const filtered = (db.students || []).filter(s =>
                 normalizeStage(s.stage) === currentAuditStage &&
@@ -3600,14 +3784,17 @@
 
             area.innerHTML = `
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b pb-2 mb-2">
-                    <span class="font-extrabold text-emerald-950">📋 قائمة طلاب (${currentAuditStage} - شعبة ${groupName} - ${studyType}) — العدد: ${filtered.length} طالب</span>
+                    <div>
+                        <span class="font-extrabold text-emerald-950">📋 قائمة طلاب (${currentAuditStage} - شعبة ${groupName} - ${studyType}) — العدد: ${filtered.length} طالب</span>
+                        <span class="block text-[10.5px] text-emerald-800 font-bold mt-0.5">💡 لتصحيح أي خطأ إملائي في اسم الطالب: عدّل الاسم داخل الحقل واضغط (حفظ الاسم 💾) دون فقدان أي غيابات أو مواد.</span>
+                    </div>
                     <button onclick="deleteGroup('${groupName}', '${studyType}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-lg text-[11px] font-bold shadow">🗑️ حذف جميع طلاب هذه الشعبة</button>
                 </div>
                 <table class="w-full text-right bg-white rounded-lg overflow-hidden border">
                     <thead class="bg-slate-100 font-bold text-[11px]">
                         <tr>
                             <th class="p-2 w-10">ت</th>
-                            <th class="p-2">اسم الطالب</th>
+                            <th class="p-2 min-w-[270px]">تعديل اسم الطالب (حفظ مباشر بدون حذف البيانات)</th>
                             <th class="p-2">نقل إلى شعبة / دراسة / مرحلة</th>
                             <th class="p-2 w-20">حذف</th>
                         </tr>
@@ -3615,24 +3802,32 @@
                     <tbody class="divide-y text-[11px]">
                         ${filtered.map((st, idx) => {
                             const isCo = isStudentCrossOver(st);
-                            const coTag = isCo ? `<span class="bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold mr-1">🔄 عبور (${normalizeArray(st.crossOverSubjects).length} مادة)</span>` : '';
+                            const coTag = isCo ? `<span class="bg-purple-100 text-purple-900 px-1.5 py-0.5 rounded text-[9.5px] font-extrabold shrink-0">🔄 عبور (${normalizeArray(st.crossOverSubjects).length})</span>` : '';
                             return `
                             <tr class="hover:bg-slate-50 ${isCo ? 'bg-purple-50/30' : ''}">
                                 <td class="p-2 font-bold">${idx + 1}</td>
-                                <td class="p-2 font-bold text-slate-900">${st.name} ${coTag}</td>
-                                <td class="p-2 flex flex-wrap gap-1 items-center">
-                                    <select id="moveStage_${st.id}" class="p-1 border rounded bg-white font-bold text-emerald-900">
-                                        <option value="المرحلة الأولى" ${normalizeStage(st.stage)==='المرحلة الأولى'?'selected':''}>المرحلة الأولى</option>
-                                        <option value="المرحلة الثانية" ${normalizeStage(st.stage)==='المرحلة الثانية'?'selected':''}>المرحلة الثانية</option>
-                                    </select>
-                                    <select id="moveGrp_${st.id}" class="p-1 border rounded bg-white font-bold">
-                                        ${['A1','A2','B1','B2','C1','C2','D1','D2'].map(g => `<option value="${g}" ${st.group===g?'selected':''}>${g}</option>`).join('')}
-                                    </select>
-                                    <select id="moveStudy_${st.id}" class="p-1 border rounded bg-white font-bold">
-                                        <option value="صباحي" ${(st.study||'صباحي')==='صباحي'?'selected':''}>صباحي</option>
-                                        <option value="مسائي" ${st.study==='مسائي'?'selected':''}>مسائي</option>
-                                    </select>
-                                    <button onclick="transferStudent('${st.id}', '${groupName}', '${studyType}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded font-bold">نقل ⇄</button>
+                                <td class="p-2">
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="text" id="editNameInput_${st.id}" value="${escapeHtmlAttr(st.name)}" onkeypress="if(event.key === 'Enter') updateStudentNameInline('${st.id}', '${groupName}', '${studyType}')" class="flex-1 min-w-[180px] p-1.5 border border-slate-300 focus:border-emerald-700 rounded-lg bg-white font-bold text-slate-950">
+                                        <button onclick="updateStudentNameInline('${st.id}', '${groupName}', '${studyType}')" title="حفظ الاسم المعدل مع الإبقاء على جميع بيانات الطالب" class="bg-blue-700 hover:bg-blue-800 text-white px-2.5 py-1.5 rounded-lg font-bold shadow-sm shrink-0">حفظ الاسم 💾</button>
+                                        ${coTag}
+                                    </div>
+                                </td>
+                                <td class="p-2">
+                                    <div class="flex flex-wrap gap-1 items-center">
+                                        <select id="moveStage_${st.id}" class="p-1 border rounded bg-white font-bold text-emerald-900">
+                                            <option value="المرحلة الأولى" ${normalizeStage(st.stage)==='المرحلة الأولى'?'selected':''}>المرحلة الأولى</option>
+                                            <option value="المرحلة الثانية" ${normalizeStage(st.stage)==='المرحلة الثانية'?'selected':''}>المرحلة الثانية</option>
+                                        </select>
+                                        <select id="moveGrp_${st.id}" class="p-1 border rounded bg-white font-bold">
+                                            ${['A1','A2','B1','B2','C1','C2','D1','D2'].map(g => `<option value="${g}" ${st.group===g?'selected':''}>${g}</option>`).join('')}
+                                        </select>
+                                        <select id="moveStudy_${st.id}" class="p-1 border rounded bg-white font-bold">
+                                            <option value="صباحي" ${(st.study||'صباحي')==='صباحي'?'selected':''}>صباحي</option>
+                                            <option value="مسائي" ${st.study==='مسائي'?'selected':''}>مسائي</option>
+                                        </select>
+                                        <button onclick="transferStudent('${st.id}', '${groupName}', '${studyType}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded font-bold">نقل ⇄</button>
+                                    </div>
                                 </td>
                                 <td class="p-2">
                                     <button onclick="deleteSingleStudent('${st.id}', '${groupName}', '${studyType}')" class="bg-red-100 hover:bg-red-200 text-red-700 px-2 py-1 rounded font-bold">حذف 🗑️</button>
@@ -3642,6 +3837,85 @@
                     </tbody>
                 </table>
             `;
+        }
+
+        function updateStudentNameInline(studentId, prevGroup = null, prevStudy = null) {
+            const st = db.students.find(s => String(s.id) === String(studentId));
+            if (!st) return;
+
+            const inputEl = document.getElementById(`editNameInput_${studentId}`);
+            if (!inputEl) return;
+
+            const newName = inputEl.value.trim();
+            if (!newName) {
+                alert('⚠️ لا يمكن ترك اسم الطالب فارغاً.');
+                inputEl.value = st.name;
+                return;
+            }
+            if (newName === st.name) {
+                alert('ℹ️ الاسم لم يتغير.');
+                return;
+            }
+
+            const duplicateExists = db.students.some(other =>
+                String(other.id) !== String(studentId) &&
+                Boolean(other.isCrossOver) === Boolean(st.isCrossOver) &&
+                normalizeStage(other.stage) === normalizeStage(st.stage) &&
+                other.name.trim() === newName &&
+                other.group === st.group &&
+                (other.study || 'صباحي') === (st.study || 'صباحي')
+            );
+            if (duplicateExists) {
+                alert(`⚠️ يوجد طالب آخر بنفس الاسم (${newName}) في نفس المرحلة والشعبة والدراسة.`);
+                return;
+            }
+
+            const oldName = st.name;
+            st.name = newName;
+            syncSingleStudentToCloud(st);
+
+            if (prevGroup && prevStudy) {
+                previewGroupStudents(prevGroup, prevStudy);
+            }
+            renderCrossOverTable();
+            renderUI();
+            renderEvaluationTab();
+            generateAdminMemo();
+            alert(`✅ تم تعديل الاسم بنجاح من:\n(${oldName})\nإلى:\n(${newName})\nمع الاحتفاظ بجميع غياباته ومواده دون أي تغيير.`);
+        }
+
+        function saveModalStudentName() {
+            if (!activeStudentId) return;
+            const st = db.students.find(s => String(s.id) === String(activeStudentId));
+            if (!st) return;
+
+            const inputEl = document.getElementById('modalEditStudentNameInput');
+            if (!inputEl) return;
+
+            const newName = inputEl.value.trim();
+            if (!newName) {
+                alert('⚠️ لا يمكن ترك اسم الطالب فارغاً.');
+                inputEl.value = st.name;
+                return;
+            }
+            if (newName === st.name) {
+                alert('ℹ️ الاسم لم يتغير.');
+                return;
+            }
+
+            const oldName = st.name;
+            st.name = newName;
+            syncSingleStudentToCloud(st);
+
+            showStudentModal(st.id);
+            if (currentPreviewGroup && currentPreviewStudy) {
+                previewGroupStudents(currentPreviewGroup, currentPreviewStudy);
+            }
+            renderCrossOverTable();
+            renderUI();
+            renderEvaluationTab();
+            generateAdminMemo();
+            alert(`✅ تم تحديث اسم الطالب من (${oldName}) إلى (${newName}) مع الحفاظ على كامل سجلاته.`);
         }
 
         function transferStudent(studentId, prevGroup, prevStudy) {
@@ -3696,6 +3970,9 @@
             saveToCloud('students');
             document.getElementById('manualStudentName').value = "";
             renderAuditButtons(currentAuditStage);
+            if (currentPreviewGroup && currentPreviewStudy) {
+                previewGroupStudents(currentPreviewGroup, currentPreviewStudy);
+            }
             renderUI();
             renderEvaluationTab();
             alert(`✅ تم إضافة الطالب (${name}) إلى (${stage} - شعبة ${group} - ${study}) بنجاح!`);
@@ -3959,6 +4236,9 @@
             activeStudentId = st.id;
             const coNote = isStudentCrossOver(st) ? ` | 🔄 عبور (${normalizeArray(st.crossOverSubjects).join(' ، ')})` : '';
             document.getElementById('modalStudentTitle').innerText = `سجل غيابات: ${st.name} (${normalizeStage(st.stage)} - شعبة ${st.group} - ${st.study || 'صباحي'}${coNote})`;
+
+            const modalNameInput = document.getElementById('modalEditStudentNameInput');
+            if (modalNameInput) modalNameInput.value = st.name || '';
 
             const grid = document.getElementById('modalCalendarGrid');
             const logs = st.attendanceLog || [];
